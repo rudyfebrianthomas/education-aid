@@ -1,18 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, FileText, Upload } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, FileText, Upload } from "lucide-react";
 import {
   FAMILY_CONDITION,
   GRADE_OPTIONS,
   HOUSING_STATUS,
-  SCORING_CRITERIA_META,
   type FamilyCondition,
   type HousingStatus,
 } from "@/lib/constants";
-import { formatCurrency } from "@/lib/format";
-import { calculateInitialScore } from "@/lib/scoring";
-import { RecommendationBadge } from "./StatusBadges";
 
 interface ApplicationFormProps {
   onSuccess: () => void;
@@ -39,52 +35,11 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [createdBanner, setCreatedBanner] = useState<string | null>(null);
 
-  const preview = useMemo(() => {
-    const income = Number(parentIncome) || 0;
-    const dependents = Math.max(1, Number(dependentsCount) || 1);
-    return calculateInitialScore({
-      parentIncome: income,
-      dependentsCount: dependents,
-      housingStatus,
-      familyCondition,
-      hasHardshipLetter,
-      hardshipFileName,
-      hasAidCard,
-    });
-  }, [
-    parentIncome,
-    dependentsCount,
-    housingStatus,
-    familyCondition,
-    hasHardshipLetter,
-    hardshipFileName,
-    hasAidCard,
-  ]);
-
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setHardshipFileName(file.name);
     setHardshipFileSize(file.size);
-  }
-
-  function fillDemoData() {
-    const randomSuffix = String(Math.floor(10000 + Math.random() * 89999));
-    setStudentId(`00999${randomSuffix}`);
-    setFullName("Lucas Bennett");
-    setGrade("11-SOC-2");
-    setAddress("18 Maple Avenue, Unit 3, Northside");
-    setPhoneNumber("081234567890");
-    setParentIncome("950000");
-    setDependentsCount("5");
-    setHousingStatus("rented");
-    setFamilyCondition("orphan_father");
-    setHasHardshipLetter(true);
-    setHardshipFileName(`SKTM_00999${randomSuffix}.pdf`);
-    setHardshipFileSize(245760);
-    setHasAidCard(true);
-    setErrorMsg(null);
-    setFieldErrors({});
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -140,28 +95,18 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              Financial Aid Application Form
-            </h2>
-            <p className="text-sm text-slate-500">
-              Automatically validated and scored before the home survey stage.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={fillDemoData}
-            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Fill Demo Data
-          </button>
-        </div>
+    <form
+      onSubmit={handleSubmit}
+      className="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-xs"
+    >
+      <div className="border-b border-slate-100 pb-4">
+        <h2 className="text-lg font-semibold text-slate-900">
+          Financial Aid Application Form
+        </h2>
+        <p className="text-sm text-slate-500">
+          Automatically validated and scored before the home survey stage.
+        </p>
+      </div>
 
         {errorMsg && (
           <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -429,58 +374,6 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               : "Submit Application"}
           </button>
         </div>
-      </form>
-
-      {/* Live Preview Panel */}
-      <div className="h-fit space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Live Initial Score Preview
-          </span>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-bold text-slate-900">
-              {preview.totalScore}
-              <span className="text-base font-normal text-slate-400">/100</span>
-            </span>
-            <RecommendationBadge value={preview.systemRecommendation} />
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Income per capita:{" "}
-            <span className="font-mono font-medium text-slate-700">
-              {formatCurrency(preview.incomePerCapita)}
-            </span>
-          </p>
-        </div>
-
-        <div className="space-y-2.5 border-t border-slate-100 pt-4 text-xs">
-          {SCORING_CRITERIA_META.map((crit) => (
-            <div key={crit.key} className="flex justify-between">
-              <span className="text-slate-600">{crit.label}</span>
-              <span className="font-mono font-semibold text-slate-900">
-                {preview.breakdown[crit.key]} / {crit.max}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-          {preview.summaryReason}
-        </p>
-
-        {preview.warnings.length > 0 && (
-          <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            <div className="flex items-center gap-1.5 font-semibold">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              <span>Validation Warnings</span>
-            </div>
-            <ul className="list-disc space-y-1 pl-4">
-              {preview.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </div>
+    </form>
   );
 }

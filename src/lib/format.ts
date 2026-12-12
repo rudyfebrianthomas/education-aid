@@ -19,19 +19,6 @@ export function formatCurrency(amount: number): string {
   return idrFormatter.format(amount);
 }
 
-export function formatDateTime(isoString: string | null | undefined): string {
-  if (!isoString) return "-";
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
 export function labelHousingStatus(value: string): string {
   return HOUSING_STATUS.find((item) => item.value === value)?.label ?? value;
 }

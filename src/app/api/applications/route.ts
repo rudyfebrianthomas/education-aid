@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
-import { applications, auditLogs } from "@/db/schema";
+import { applications } from "@/db/schema";
 import {
   buildNewApplicationRecord,
   getDashboardStats,
@@ -97,14 +97,6 @@ export async function POST(request: NextRequest) {
       .insert(applications)
       .values(buildNewApplicationRecord(input, score, now))
       .returning();
-
-    await db.insert(auditLogs).values({
-      applicationId: created.id,
-      actorRole: "STUDENT/OPERATOR",
-      action: "NEW_APPLICATION",
-      detail: `New application submitted. Automated initial score: ${score.totalScore}/100 (${score.systemRecommendation}).`,
-      createdAt: now,
-    });
 
     return NextResponse.json(
       {

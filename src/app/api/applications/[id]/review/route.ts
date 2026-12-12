@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
-import { applications, auditLogs } from "@/db/schema";
+import { applications } from "@/db/schema";
 import { assessorReviewSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -72,14 +72,6 @@ export async function PATCH(
       })
       .where(eq(applications.id, numericId))
       .returning();
-
-    await db.insert(auditLogs).values({
-      applicationId: numericId,
-      actorRole: "ASSESSOR",
-      action: input.isOverride ? "ASSESSOR_OVERRIDE" : "INITIAL_REVIEW",
-      detail: `${input.reviewedBy} set status to ${nextWorkflowStatus}${input.assessorNotes ? ` - ${input.assessorNotes}` : ""}`,
-      createdAt: now,
-    });
 
     return NextResponse.json({ application: updated });
   } catch (error) {

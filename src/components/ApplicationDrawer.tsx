@@ -6,15 +6,13 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileText,
-  History,
   Home,
   X,
 } from "lucide-react";
-import type { ApplicationRow, AuditLogRow } from "@/db/schema";
+import type { ApplicationRow } from "@/db/schema";
 import { SCORING_CRITERIA_META } from "@/lib/constants";
 import {
   formatCurrency,
-  formatDateTime,
   labelFamilyCondition,
   labelHousingStatus,
 } from "@/lib/format";
@@ -37,7 +35,6 @@ export function ApplicationDrawer({
   onUpdated,
 }: ApplicationDrawerProps) {
   const [item, setItem] = useState<ApplicationRow | null>(null);
-  const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -60,10 +57,9 @@ export function ApplicationDrawer({
   );
   const [savingSurvey, setSavingSurvey] = useState(false);
 
-  function applyDetailData(data: { item: ApplicationRow; logs?: AuditLogRow[] }) {
+  function applyDetailData(data: { item: ApplicationRow }) {
     const app = data.item;
     setItem(app);
-    setLogs(data.logs ?? []);
 
     setDocumentsVerified(app.documentsVerified);
     setAssessorNotes(app.assessorNotes ?? "");
@@ -593,36 +589,6 @@ export function ApplicationDrawer({
                   </div>
                 </fieldset>
               </form>
-
-              {/* Audit Trail */}
-              <section className="space-y-2.5 border-t border-slate-200 pt-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                  <History className="h-3.5 w-3.5" />
-                  <span>Decision Audit Trail</span>
-                </div>
-                {logs.length === 0 ? (
-                  <p className="text-xs text-slate-400">
-                    No activity logs recorded for this application yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {logs.map((log) => (
-                      <div
-                        key={log.id}
-                        className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
-                      >
-                        <div className="flex items-center justify-between text-[11px] text-slate-500">
-                          <span className="font-semibold text-slate-700">
-                            {log.actorRole} · {log.action}
-                          </span>
-                          <span>{formatDateTime(log.createdAt)}</span>
-                        </div>
-                        <p className="mt-1 text-slate-700">{log.detail}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
             </>
           )}
         </div>

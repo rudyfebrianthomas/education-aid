@@ -74,17 +74,6 @@ async function initTables(): Promise<void> {
     )
   `);
 
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS audit_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
-      actor_role TEXT NOT NULL,
-      action TEXT NOT NULL,
-      detail TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    )
-  `);
-
   await client.execute(
     "CREATE INDEX IF NOT EXISTS idx_applications_score ON applications(total_score DESC)"
   );
@@ -97,16 +86,12 @@ async function initTables(): Promise<void> {
   await client.execute(
     "CREATE INDEX IF NOT EXISTS idx_applications_final_decision ON applications(final_decision)"
   );
-  await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_audit_logs_app_id ON audit_logs(application_id)"
-  );
 }
 
 export async function seedInitialData(forceReset = false): Promise<number> {
   await initTables();
 
   if (forceReset) {
-    await db.delete(schema.auditLogs);
     await db.delete(schema.applications);
   } else {
     const [{ value: existingCount }] = await db
@@ -123,48 +108,6 @@ export async function seedInitialData(forceReset = false): Promise<number> {
   for (let i = 0; i < rows.length; i += chunkSize) {
     const chunk = rows.slice(i, i + chunkSize);
     await db.insert(schema.applications).values(chunk);
-  }
-
-  // Record sample audit logs for pre-processed records
-  const processed = await db
-    .select({
-      id: schema.applications.id,
-      workflowStatus: schema.applications.workflowStatus,
-      isOverride: schema.applications.isOverride,
-      assessorNotes: schema.applications.assessorNotes,
-      reviewedBy: schema.applications.reviewedBy,
-      reviewedAt: schema.applications.reviewedAt,
-      surveyor: schema.applications.surveyor,
-      finalDecision: schema.applications.finalDecision,
-      surveyedAt: schema.applications.surveyedAt,
-    })
-    .from(schema.applications)
-    .limit(160);
-
-  const logs: (typeof schema.auditLogs.$inferInsert)[] = [];
-  for (const item of processed) {
-    if (item.reviewedBy && item.reviewedAt) {
-      logs.push({
-        applicationId: item.id,
-        actorRole: "ASSESSOR",
-        action: item.isOverride ? "ASSESSOR_OVERRIDE" : "INITIAL_REVIEW",
-        detail: `${item.reviewedBy}: ${item.assessorNotes ?? item.workflowStatus}`,
-        createdAt: item.reviewedAt,
-      });
-    }
-    if (item.surveyor && item.surveyedAt) {
-      logs.push({
-        applicationId: item.id,
-        actorRole: "SURVEYOR",
-        action: "SURVEY_RESULT",
-        detail: `${item.surveyor} recorded decision ${item.finalDecision}`,
-        createdAt: item.surveyedAt,
-      });
-    }
-  }
-
-  for (let i = 0; i < logs.length; i += 100) {
-    await db.insert(schema.auditLogs).values(logs.slice(i, i + 100));
   }
 
   return rows.length;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
-import { applications, auditLogs } from "@/db/schema";
+import { applications } from "@/db/schema";
 import { surveyResultSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -75,14 +75,6 @@ export async function PATCH(
       })
       .where(eq(applications.id, numericId))
       .returning();
-
-    await db.insert(auditLogs).values({
-      applicationId: numericId,
-      actorRole: "SURVEYOR",
-      action: "SURVEY_RESULT",
-      detail: `${input.surveyor} recorded survey score ${input.surveyScore}/5 (${input.conditionMatches ? "Verified match" : "Mismatch"}) and decision ${input.finalDecision}.`,
-      createdAt: now,
-    });
 
     return NextResponse.json({ application: updated });
   } catch (error) {

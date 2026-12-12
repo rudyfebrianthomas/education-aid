@@ -43,17 +43,5 @@ export const applications = sqliteTable("applications", {
   updatedAt: text("updated_at").notNull(),
 });
 
-export const auditLogs = sqliteTable("audit_logs", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  applicationId: integer("application_id")
-    .notNull()
-    .references(() => applications.id, { onDelete: "cascade" }),
-  actorRole: text("actor_role").notNull(),
-  action: text("action").notNull(),
-  detail: text("detail").notNull(),
-  createdAt: text("created_at").notNull(),
-});
-
 export type ApplicationRow = typeof applications.$inferSelect;
 export type NewApplicationRow = typeof applications.$inferInsert;
-export type AuditLogRow = typeof auditLogs.$inferSelect;

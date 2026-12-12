@@ -3,22 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  CheckCircle2,
   ClipboardList,
-  Download,
   FilePlus2,
-  FileSpreadsheet,
   Home,
   Search,
   Users,
 } from "lucide-react";
 import type { ApplicationRow } from "@/db/schema";
 import type { DashboardStats } from "@/lib/applications-service";
-import type { UserRole } from "@/lib/constants";
 import { formatCurrency } from "@/lib/format";
 import { ApplicationDrawer } from "./ApplicationDrawer";
 import { ApplicationForm } from "./ApplicationForm";
-import { CsvImportPanel } from "./CsvImportPanel";
 import {
   FinalDecisionBadge,
   RecommendationBadge,
@@ -39,25 +34,13 @@ interface DashboardClientProps {
   initialStats: DashboardStats;
 }
 
-type ActiveTab = "applications" | "survey" | "submit" | "import";
-
-const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  ADMIN:
-    "Full access to demonstrate the end-to-end flow from intake to final eligibility.",
-  STUDENT:
-    "Student role view: submit application data and preview automated initial score.",
-  OPERATOR:
-    "Operator role view: import CSV batches, verify SKTM attachments, and inspect anomalies.",
-  ASSESSOR:
-    "Assessor role view: review automated scores, record overrides, and approve home surveys.",
-};
+type ActiveTab = "applications" | "submit";
 
 export function DashboardClient({
   initialItems,
   initialPagination,
   initialStats,
 }: DashboardClientProps) {
-  const [role, setRole] = useState<UserRole>("ADMIN");
   const [activeTab, setActiveTab] = useState<ActiveTab>("applications");
 
   const [items, setItems] = useState<ApplicationRow[]>(initialItems);
@@ -92,13 +75,6 @@ export function DashboardClient({
 
   const buildQueryString = useCallback(
     (overridePage?: number) => {
-      const effectiveStatus =
-        activeTab === "survey"
-          ? workflowStatus === "SURVEY_COMPLETED"
-            ? "SURVEY_COMPLETED"
-            : "PROCEED_TO_SURVEY"
-          : workflowStatus;
-
       const params = new URLSearchParams({
         page: String(overridePage ?? page),
         pageSize: "20",
@@ -106,8 +82,8 @@ export function DashboardClient({
         sortDir,
       });
       if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-      if (effectiveStatus !== "ALL")
-        params.set("workflowStatus", effectiveStatus);
+      if (workflowStatus !== "ALL")
+        params.set("workflowStatus", workflowStatus);
       if (recommendation !== "ALL")
         params.set("recommendation", recommendation);
       if (finalDecision !== "ALL") params.set("finalDecision", finalDecision);
@@ -115,7 +91,6 @@ export function DashboardClient({
       return params.toString();
     },
     [
-      activeTab,
       page,
       sortBy,
       sortDir,
@@ -160,44 +135,7 @@ export function DashboardClient({
     };
   }, [buildQueryString]);
 
-  function handleRoleChange(nextRole: UserRole) {
-    setRole(nextRole);
-    if (nextRole === "STUDENT") {
-      setActiveTab("submit");
-    } else if (nextRole === "OPERATOR") {
-      setActiveTab("applications");
-      setAnomalyOnly(false);
-    } else if (nextRole === "ASSESSOR") {
-      setActiveTab("applications");
-      setWorkflowStatus("INITIAL_ASSESSMENT");
-      setPage(1);
-    } else {
-      setActiveTab("applications");
-      setWorkflowStatus("ALL");
-      setPage(1);
-    }
-  }
-
-  function buildExportUrl() {
-    const params = new URLSearchParams();
-    if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-    if (activeTab === "survey") {
-      params.set(
-        "workflowStatus",
-        workflowStatus === "SURVEY_COMPLETED"
-          ? "SURVEY_COMPLETED"
-          : "PROCEED_TO_SURVEY"
-      );
-    } else if (workflowStatus !== "ALL") {
-      params.set("workflowStatus", workflowStatus);
-    }
-    if (recommendation !== "ALL") params.set("recommendation", recommendation);
-    if (finalDecision !== "ALL") params.set("finalDecision", finalDecision);
-    if (anomalyOnly) params.set("anomalyOnly", "true");
-    return `/api/applications/export?${params.toString()}`;
-  }
-
-  const showTable = activeTab === "applications" || activeTab === "survey";
+  const showTable = activeTab === "applications";
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -220,47 +158,24 @@ export function DashboardClient({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
-              <span className="text-xs font-medium text-slate-500">Role:</span>
-              <select
-                value={role}
-                onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
-                aria-label="Simulate user role"
-              >
-                <option value="ADMIN">School Admin (All)</option>
-                <option value="STUDENT">Student</option>
-                <option value="OPERATOR">School Operator</option>
-                <option value="ASSESSOR">Assessor</option>
-              </select>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("submit")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
-            >
-              <FilePlus2 className="h-3.5 w-3.5" />
-              New Application
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setActiveTab((prev) =>
+                prev === "submit" ? "applications" : "submit"
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
+          >
+            <FilePlus2 className="h-3.5 w-3.5" />
+            {activeTab === "submit" ? "Back to Applications" : "New Application"}
+          </button>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {/* Role Context Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-2.5 text-xs text-blue-900">
-          <span>
-            <strong>{role} Simulation Mode:</strong> {ROLE_DESCRIPTIONS[role]}
-          </span>
-          <span className="font-mono text-[11px] text-blue-700">
-            Active dataset: {stats.totalApplications.toLocaleString("en-US")} students
-          </span>
-        </div>
-
         {/* KPI Cards */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>Total Applications</span>
@@ -285,12 +200,26 @@ export function DashboardClient({
             <p className="mt-2 text-2xl font-bold text-emerald-700">
               {stats.recommendedForSurvey.toLocaleString("en-US")}
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Needs manual review:{" "}
-              <span className="font-mono font-semibold text-amber-700">
-                {stats.needsVerification.toLocaleString("en-US")}
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span>
+                Needs review:{" "}
+                <span className="font-mono font-semibold text-amber-700">
+                  {stats.needsVerification.toLocaleString("en-US")}
+                </span>
               </span>
-            </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("applications");
+                  setAnomalyOnly((prev) => !prev);
+                  setPage(1);
+                }}
+                className="inline-flex items-center gap-1 font-medium text-amber-700 hover:underline"
+              >
+                <AlertTriangle className="h-3 w-3" />
+                {stats.documentAnomalies} anomalies
+              </button>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -302,33 +231,15 @@ export function DashboardClient({
               {stats.proceedToSurvey.toLocaleString("en-US")}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Survey completed:{" "}
+              Completed:{" "}
               <span className="font-mono font-semibold text-slate-700">
                 {stats.surveyCompleted.toLocaleString("en-US")}
+              </span>{" "}
+              · Eligible:{" "}
+              <span className="font-mono font-semibold text-emerald-700">
+                {stats.eligibleFinal.toLocaleString("en-US")}
               </span>
             </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Eligible for Aid (Final)</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            </div>
-            <p className="mt-2 text-2xl font-bold text-slate-900">
-              {stats.eligibleFinal.toLocaleString("en-US")}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("applications");
-                setAnomalyOnly((prev) => !prev);
-                setPage(1);
-              }}
-              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:underline"
-            >
-              <AlertTriangle className="h-3 w-3" />
-              {stats.documentAnomalies} SKTM document anomalies
-            </button>
           </div>
         </section>
 
@@ -337,23 +248,13 @@ export function DashboardClient({
           {[
             {
               id: "applications" as const,
-              label: "Initial Assessment & Selection",
+              label: "Applications & Assessment",
               icon: ClipboardList,
             },
             {
-              id: "survey" as const,
-              label: `Home Survey Queue (${stats.proceedToSurvey})`,
-              icon: Home,
-            },
-            {
               id: "submit" as const,
-              label: "Student Application Form",
+              label: "New Application",
               icon: FilePlus2,
-            },
-            {
-              id: "import" as const,
-              label: "CSV Import (Batch)",
-              icon: FileSpreadsheet,
             },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -388,14 +289,6 @@ export function DashboardClient({
           />
         )}
 
-        {activeTab === "import" && (
-          <CsvImportPanel
-            onSuccess={() => {
-              fetchApplications();
-            }}
-          />
-        )}
-
         {showTable && (
           <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
             {/* Filter Toolbar */}
@@ -412,40 +305,21 @@ export function DashboardClient({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {activeTab === "applications" ? (
-                  <select
-                    value={workflowStatus}
-                    onChange={(e) => {
-                      setWorkflowStatus(e.target.value);
-                      setPage(1);
-                    }}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                    aria-label="Filter workflow stage"
-                  >
-                    <option value="ALL">All Stages</option>
-                    <option value="INITIAL_ASSESSMENT">Initial Assessment</option>
-                    <option value="PROCEED_TO_SURVEY">Proceed to Survey</option>
-                    <option value="SURVEY_COMPLETED">Survey Completed</option>
-                    <option value="REJECTED_INITIAL">Rejected Initially</option>
-                  </select>
-                ) : (
-                  <select
-                    value={
-                      workflowStatus === "SURVEY_COMPLETED"
-                        ? "SURVEY_COMPLETED"
-                        : "PROCEED_TO_SURVEY"
-                    }
-                    onChange={(e) => {
-                      setWorkflowStatus(e.target.value);
-                      setPage(1);
-                    }}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                    aria-label="Filter survey status"
-                  >
-                    <option value="PROCEED_TO_SURVEY">Awaiting Home Survey</option>
-                    <option value="SURVEY_COMPLETED">Survey Completed</option>
-                  </select>
-                )}
+                <select
+                  value={workflowStatus}
+                  onChange={(e) => {
+                    setWorkflowStatus(e.target.value);
+                    setPage(1);
+                  }}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                  aria-label="Filter workflow stage"
+                >
+                  <option value="ALL">All Stages</option>
+                  <option value="INITIAL_ASSESSMENT">Initial Assessment</option>
+                  <option value="PROCEED_TO_SURVEY">Proceed to Survey</option>
+                  <option value="SURVEY_COMPLETED">Survey Completed</option>
+                  <option value="REJECTED_INITIAL">Rejected Initially</option>
+                </select>
 
                 <select
                   value={recommendation}
@@ -517,14 +391,6 @@ export function DashboardClient({
                   />
                   SKTM Anomaly
                 </label>
-
-                <a
-                  href={buildExportUrl()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export CSV
-                </a>
               </div>
             </div>
 

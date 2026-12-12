@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
-import { applications, auditLogs, type NewApplicationRow } from "@/db/schema";
+import { applications, type NewApplicationRow } from "@/db/schema";
 import type { ScoringResult } from "./scoring";
 import type { ApplicationInput } from "./validation";
 
@@ -183,11 +183,5 @@ export async function getApplicationDetail(id: number) {
 
   if (!item) return null;
 
-  const logs = await db
-    .select()
-    .from(auditLogs)
-    .where(eq(auditLogs.applicationId, id))
-    .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id));
-
-  return { item, logs };
+  return { item };
 }

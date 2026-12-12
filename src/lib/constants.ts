@@ -28,8 +28,6 @@ export type WorkflowStatus =
 
 export type FinalDecision = "PENDING" | "ELIGIBLE" | "NOT_ELIGIBLE";
 
-export type UserRole = "ADMIN" | "STUDENT" | "OPERATOR" | "ASSESSOR";
-
 export const SCORING_WEIGHTS = {
   incomePerCapita: 40,
   hardshipAndAidCard: 25,
