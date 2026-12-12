@@ -17,6 +17,7 @@ import {
 } from "@/lib/constants";
 import {
   formatCurrency,
+  getDefaultReviewAction,
   labelFamilyCondition,
   labelHousingStatus,
 } from "@/lib/format";
@@ -80,18 +81,7 @@ export function ApplicationDrawer({
     ) {
       setReviewedBy(app.reviewedBy);
     }
-    setReviewAction(
-      app.workflowStatus === "REJECTED_INITIAL"
-        ? "REJECTED_INITIAL"
-        : app.workflowStatus === "PROCEED_TO_SURVEY" ||
-            app.workflowStatus === "SURVEY_COMPLETED"
-          ? "PROCEED_TO_SURVEY"
-          : app.systemRecommendation === "RECOMMENDED_FOR_SURVEY"
-            ? "PROCEED_TO_SURVEY"
-            : app.systemRecommendation === "NOT_ELIGIBLE"
-              ? "REJECTED_INITIAL"
-              : "NEEDS_VERIFICATION"
-    );
+    setReviewAction(getDefaultReviewAction(app));
 
     if (
       app.surveyor &&

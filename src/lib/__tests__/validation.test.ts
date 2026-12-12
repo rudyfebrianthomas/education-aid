@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "../constants";
+import { getDefaultReviewAction } from "../format";
 import {
   applicationInputSchema,
   assessorReviewSchema,
@@ -86,5 +87,23 @@ describe("Schema validation", () => {
     expect(
       finalDecisionSchema.safeParse({ finalDecision: "PENDING" }).success
     ).toBe(false);
+  });
+
+  it("preserves NEEDS_VERIFICATION after review when workflowStatus is INITIAL_ASSESSMENT", () => {
+    expect(
+      getDefaultReviewAction({
+        workflowStatus: "INITIAL_ASSESSMENT",
+        reviewedAt: "2026-12-12T07:00:00.000Z",
+        systemRecommendation: "RECOMMENDED_FOR_SURVEY",
+      })
+    ).toBe("NEEDS_VERIFICATION");
+
+    expect(
+      getDefaultReviewAction({
+        workflowStatus: "INITIAL_ASSESSMENT",
+        reviewedAt: null,
+        systemRecommendation: "RECOMMENDED_FOR_SURVEY",
+      })
+    ).toBe("PROCEED_TO_SURVEY");
   });
 });

@@ -38,3 +38,25 @@ export function labelWorkflowStatus(value: string): string {
 export function labelFinalDecision(value: string): string {
   return FINAL_DECISION_LABELS[value as FinalDecision] ?? value;
 }
+
+export function getDefaultReviewAction(app: {
+  workflowStatus: string;
+  reviewedAt: string | null;
+  systemRecommendation: string;
+}): "PROCEED_TO_SURVEY" | "NEEDS_VERIFICATION" | "REJECTED_INITIAL" {
+  if (app.workflowStatus === "REJECTED_INITIAL") return "REJECTED_INITIAL";
+  if (
+    app.workflowStatus === "PROCEED_TO_SURVEY" ||
+    app.workflowStatus === "SURVEY_COMPLETED"
+  ) {
+    return "PROCEED_TO_SURVEY";
+  }
+  if (app.reviewedAt) return "NEEDS_VERIFICATION";
+  if (app.systemRecommendation === "RECOMMENDED_FOR_SURVEY") {
+    return "PROCEED_TO_SURVEY";
+  }
+  if (app.systemRecommendation === "NOT_ELIGIBLE") {
+    return "REJECTED_INITIAL";
+  }
+  return "NEEDS_VERIFICATION";
+}
