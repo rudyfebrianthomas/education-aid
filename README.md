@@ -1,26 +1,63 @@
 # education-aid
 
-Full-stack Next.js application for automating student financial aid intake, document anomaly checks, and pre-survey eligibility scoring for schools managing 1,000+ applicants. Built with Next.js App Router, Drizzle ORM, and local SQLite (`file:data/education-aid.db`) so school operators and assessors can replace manual Microsoft Excel entry and standardize review before home surveys.
+Full-stack Next.js application for automating student financial aid intake, document anomaly detection, and pre-survey eligibility scoring for schools managing 1,000+ applicants. Built with Next.js App Router, TypeScript, Drizzle ORM, and local SQLite (`file:data/education-aid.db`) to replace manual Microsoft Excel workflows while keeping human review for home surveys and final decisions.
+
+## Problem Understanding
+
+A school with more than 1,000 students manages financial aid through a 6-stage manual pipeline:
+
+1. Students submit personal data and supporting documents, including a Financial Hardship Letter (SKTM).
+2. Students hand physical forms and documents to school operators.
+3. Operators manually check and re-type each student's data into Microsoft Excel.
+4. Assessors review and score student records manually to shortlist home-survey candidates.
+5. Recommended students advance to an on-site home survey.
+6. School staff decide final aid eligibility based on home survey findings.
+
+At a 1,000+ student scale, spreadsheet-driven intake and manual scoring create four recurring issues:
+
+- **High manual workload**: Re-keying forms into spreadsheets and sorting candidates by hand delays aid distribution.
+- **Data entry errors and duplicates**: Without strict input rules, typos in student IDs (NISN), income amounts, or household sizes skew rankings.
+- **Inconsistent initial assessments**: Manual scoring without standardized weights or audit trails produces uneven pre-survey decisions across assessors.
+- **Missed document anomalies**: Unattached or unverified SKTM claims are easy to overlook inside large Excel sheets.
+
+## Solution Approach
+
+`education-aid` digitizes intake, validation, and pre-survey ranking while separating automated triage from accountable staff sign-off:
+
+- **Automate Stages 1-4 (Intake to Pre-Survey Triage)**: Strict Zod input validation, duplicate NISN checks, automatic `incomePerCapita` calculation, standardized 100-point scoring, and automatic anomaly detection eliminate spreadsheet math errors.
+- **Prioritize 1,000+ Applicants Fast**: Server-side pagination, search, sorting, and column-aligned filters surface top-priority and anomalous cases immediately on the dashboard.
+- **Keep Humans in Control for Stages 5-6 (Verification, Survey, Final Decision)**: A guided 3-step review drawer requires operator document verification before home surveys, logs justification notes whenever staff override system recommendations, records field survey observations, and guides final eligibility decisions.
 
 ## Features
 
-- **Student Application Intake**: Validated form (`src/components/applications/ApplicationForm.tsx` + `GradeCombobox.tsx`) capturing 10-digit Student ID (NISN), full name, searchable/free-typeable class (`GRADE_OPTIONS`), residential address, phone number, comma-formatted monthly parent income (`IDR`), dependents count, housing status, family condition, simulated SKTM attachment checkbox, Aid Card (`KIP / PKH`) flag, and a `Fill Random Data` Indonesian dummy generator.
-- **Automated Initial Scoring & Anomaly Flagging**: Server-side scoring (`calculateInitialScore` in `src/lib/scoring.ts`) calculates `incomePerCapita`, scores 5 weighted criteria out of 100, flags declared SKTM submissions lacking an attachment or operator verification (`documentAnomaly`), and assigns `RECOMMENDED_FOR_SURVEY` (`>= 70` without anomaly), `NEEDS_VERIFICATION` (`50-69` or anomaly), or `NOT_ELIGIBLE` (`< 50`).
-- **Ranked Assessment Queue**: Paginated dashboard (`src/components/views/DashboardView.tsx`, `ApplicationsFilterBar.tsx`, `ApplicationsTable.tsx`, `src/hooks/useApplications.ts`) with debounced search (Student ID, name, grade), column-aligned filters (`SKTM Anomaly`, recommendation, workflow stage, final decision), sorting (score, per-capita income, date, name), and summary KPI cards (`StatsCards.tsx`).
-- **3-Step Review & Eligibility Workflow**: Slide-over drawer (`src/components/applications/ApplicationDrawer.tsx`, `DrawerSteps.tsx`, `src/hooks/useApplicationDetail.ts`) guiding staff through:
-  1. **Operator Check & Initial Assessment**: Locked assessor dropdown (`ASSESSOR_OPTIONS`), mandatory operator document verification before home survey approval (which also resolves missing-SKTM anomalies and recalculates score), and mandatory written notes when overriding the system recommendation.
-  2. **Home Survey**: Enabled once approved for survey (`PROCEED_TO_SURVEY` / `SURVEY_COMPLETED`); records locked survey officer (`SURVEYOR_OPTIONS`), 1-5 field condition score, and field notes (`>= 5` chars).
-  3. **Final Eligibility Decision**: Enabled once home survey is saved (`SURVEY_COMPLETED`); auto-suggests `NOT_ELIGIBLE` when `surveyScore <= 2` and saves `ELIGIBLE` or `NOT_ELIGIBLE`.
+- **Student Application Intake (`src/components/applications/ApplicationForm.tsx`, `GradeCombobox.tsx`)**: Validates 10-digit Student ID (NISN), full name, searchable/free-typeable class (`GRADE_OPTIONS`), address, 10-14 digit phone number, comma-formatted monthly parent income (`IDR`), household dependents (`1-20`), housing status, family condition, simulated SKTM attachment checkbox, Aid Card (`KIP / PKH`) status, and a `Fill Random Data` generator.
+- **Automated Initial Scoring & Anomaly Flagging (`src/lib/scoring.ts`)**: Computes `incomePerCapita`, scores 5 weighted criteria out of 100 (`scoreBreakdownJson`), flags declared SKTM claims lacking an attachment or operator verification (`documentAnomaly`), and assigns `RECOMMENDED_FOR_SURVEY` (`>= 70` without anomaly), `NEEDS_VERIFICATION` (`50-69` or anomaly), or `NOT_ELIGIBLE` (`< 50`).
+- **Ranked Assessment Queue (`src/components/views/DashboardView.tsx`, `ApplicationsFilterBar.tsx`, `ApplicationsTable.tsx`)**: Paginated table (`20` rows per page) with debounced search (NISN, name, class), column-aligned filters (`SKTM Anomaly Only`, system recommendation, workflow stage, final decision), sorting (score, per-capita income, submission date, name), and live KPI summary cards (`StatsCards.tsx`).
+- **3-Step Review & Eligibility Drawer (`src/components/applications/ApplicationDrawer.tsx`, `DrawerSteps.tsx`)**:
+  1. **Operator Check & Initial Assessment**: Selects a registered assessor (`ASSESSOR_OPTIONS`), enforces operator document verification before `PROCEED_TO_SURVEY` (resolving missing-SKTM anomalies and recalculating score), and requires `>= 5` character notes when overriding system recommendations.
+  2. **Home Survey**: Unlocks once `PROCEED_TO_SURVEY` is saved; records a registered survey officer (`SURVEYOR_OPTIONS`), 1-5 field condition score, and `>= 5` character field notes (`SURVEY_COMPLETED`).
+  3. **Final Eligibility Decision**: Unlocks once `SURVEY_COMPLETED`; defaults to `NOT_ELIGIBLE` when `surveyScore <= 2` and saves `ELIGIBLE` or `NOT_ELIGIBLE`.
+
+## Assumptions & Technical Decisions
+
+| Topic | Decision | Rationale |
+| --- | --- | --- |
+| **Application Architecture** | Single Next.js App Router codebase (`src/app/` FE + `/api/*` BE) | Keeps deployment simple for a 24-hour deliverable while sharing TypeScript types and Zod validation rules directly between UI and API routes. |
+| **Database** | Local single-file SQLite (`file:data/education-aid.db`) with `@libsql/client` and Drizzle ORM | Requires zero external database server or credentials so reviewers can run the app immediately, while 8 SQLite indexes keep filtering/sorting fast across 1,050+ records. |
+| **Sample Data** | Deterministic 1,050-row synthetic seed (`createRng(20261212)` in `src/db/seed-data.ts`) | Matches the 1,000+ student case scale across all workflow stages and auto-seeds on first request via `ensureDbReady()` (`src/db/index.ts`). |
+| **Document Verification** | Simulated SKTM filename/size metadata (`documentsVerified` checkbox) | Technical guidelines allow simulated documents without external integrations; still tests anomaly detection (`hasHardshipLetter && !hasFile && !documentsVerified`) and operator sign-off rules. |
+| **Scoring vs. Automation Boundary** | Transparent rule-based scoring (`0-100`) + locked staff dropdowns (`ASSESSOR_OPTIONS`, `SURVEYOR_OPTIONS`) | Schools need explainable criteria over black-box decisions; fixed staff lists prevent typoed reviewer names, and required override/survey notes maintain audit accountability. |
+| **Final Eligibility Default** | Pre-selects `NOT_ELIGIBLE` when `surveyScore <= 2`, saved only on explicit click | Speeds up routine survey outcomes without removing school authority to exercise judgment on edge cases. |
 
 ## Tech Stack
 
 | Category | Technology | Role |
 | --- | --- | --- |
-| Framework | Next.js (`16.5.1`) | App Router SSR page and REST API route handlers |
-| UI & Styling | React (`19.3.1`), Tailwind CSS (`4.3.3`), Lucide React (`^1.90.0`) | Dashboard, intake form, review drawer, and status badges |
-| Language & Validation | TypeScript (`^5`), Zod (`^4.6.7`) | Strict typing and API/form schema validation |
-| Database & ORM | SQLite via `@libsql/client` (`^0.18.0`), Drizzle ORM (`^0.45.4`) | Local file persistence, indexed queries, and seeding |
-| Testing & Tooling | Vitest (`^5.1.2`), ESLint (`^10`), `tsx` (`^4.23.15`) | Unit tests, linting, and CLI database seeding |
+| Framework | Next.js (`16.5.1`) | App Router SSR dashboard and REST API route handlers |
+| UI & Styling | React (`19.3.1`), Tailwind CSS (`4.3.3`), Lucide React (`^1.90.0`) | Dashboard views, intake form, review drawer, and badges |
+| Language & Validation | TypeScript (`^5`), Zod (`^4.6.7`) | Strict typing and schema validation for forms and APIs |
+| Database & ORM | SQLite via `@libsql/client` (`^0.18.0`), Drizzle ORM (`^0.45.4`) | Local persistence, indexed queries, and seeding |
+| Testing & Tooling | Vitest (`^5.1.2`), ESLint (`^10`), `tsx` (`^4.23.15`) | Unit tests, linting, and CLI seeding scripts |
 
 ## Getting Started
 
@@ -32,13 +69,13 @@ Prerequisites: Node.js 20+ and npm.
 npm install
 ```
 
-2. Start the development server (creates `data/education-aid.db`, indexes, and 1,050 synthetic Indonesian student records automatically on first request):
+2. Start the development server (automatically creates `data/education-aid.db`, indexes, and 1,050 synthetic student records on first page/API request):
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+3. Open `http://localhost:3000` in your browser.
 
 ## Scripts
 
@@ -48,34 +85,35 @@ npm run build       # Build production bundle
 npm run start       # Start production server
 npm run lint        # Run ESLint
 npm test            # Run Vitest unit tests
-npm run seed        # Ensure SQLite tables/indexes exist and seed if empty
-npm run seed:reset  # Clear and re-seed 1,050 synthetic records
+npm run seed        # Pre-create SQLite tables/indexes and seed if empty
+npm run seed:reset  # Clear all rows and re-seed 1,050 synthetic records
 ```
 
 ## Database & Scoring Model
 
-- **SQLite File (`file:data/education-aid.db`)**: Bootstrapped in `src/db/index.ts` with the `applications` table (`src/db/schema.ts`) and 8 indexes covering all dashboard sort columns (`total_score`, `income_per_capita`, `created_at`, `full_name`) and filter columns (`document_anomaly`, `workflow_status`, `system_recommendation`, `final_decision`).
-- **Scoring Weights (`src/lib/constants.ts`)**:
-  - `incomePerCapita`: 40 pts
-  - `hardshipAndAidCard`: 25 pts (SKTM attached or operator-verified = 18, declared SKTM unverified = 8, Aid Card = 7)
-  - `dependents`: 15 pts
-  - `housingStatus`: 10 pts
-  - `familyCondition`: 10 pts
+- **SQLite Persistence (`src/db/index.ts`, `src/db/schema.ts`)**: Stores records in the `applications` table (`file:data/education-aid.db`) with 8 indexes on sort columns (`total_score`, `income_per_capita`, `created_at`, `full_name`) and filter columns (`document_anomaly`, `workflow_status`, `system_recommendation`, `final_decision`).
+- **Scoring Weights (`src/lib/constants.ts`, `src/lib/scoring.ts`)**:
+  - `incomePerCapita`: 40 pts (`<= 400,000` IDR = 40 down to `> 2,000,000` IDR = 0)
+  - `hardshipAndAidCard`: 25 pts (SKTM attached or operator-verified = 18, unverified SKTM claim = 8, Aid Card `KIP / PKH` = 7)
+  - `dependents`: 15 pts (`>= 5` = 15, `3-4` = 10, `2` = 5, `1` = 2)
+  - `housingStatus`: 10 pts (`uninhabitable` = 10, `staying_with_family` = 8, `rented` = 6, `owned` = 2)
+  - `familyCondition`: 10 pts (`orphan_both` = 10, `orphan_father`/`orphan_mother` = 7, `complete` = 0)
 
 ## API
 
 - `GET /api/applications`: Paginated list with search (`q`), filters (`workflowStatus`, `recommendation`, `finalDecision`, `anomalyOnly`), sorting (`sortBy`, `sortDir`), and aggregate `stats`.
-- `POST /api/applications`: Validates payload, enforces unique 10-digit `studentId`, computes initial score, and inserts the application.
+- `POST /api/applications`: Validates payload, enforces unique 10-digit `studentId`, computes initial score, and inserts a new application.
 - `GET /api/applications/[id]`: Returns full application details for the review drawer.
 - `PATCH /api/applications/[id]/review`: Saves operator document verification (required for `PROCEED_TO_SURVEY`, recalculating score/anomalies) and assessor decision (`PROCEED_TO_SURVEY`, `NEEDS_VERIFICATION`, `REJECTED_INITIAL`).
-- `PATCH /api/applications/[id]/survey`: Records home survey officer, 1-5 field score, and field notes, setting `workflowStatus = "SURVEY_COMPLETED"`.
+- `PATCH /api/applications/[id]/survey`: Records survey officer, 1-5 field score, and field notes, advancing `workflowStatus` to `SURVEY_COMPLETED`.
 - `PATCH /api/applications/[id]/decision`: Records final eligibility (`ELIGIBLE` or `NOT_ELIGIBLE`) after survey completion.
 
-## Limitations & Next Steps
+## Limitations & Future Improvements
 
-- **Document Simulation**: Supporting SKTM attachments simulate filename and byte-size metadata via checkbox without file storage or external registry verification.
-- **No Authentication**: API routes run without login or RBAC middleware for local demonstration; production deployment should enforce session authentication and role authorization.
-- **Local Single-File SQLite**: `getDatabaseUrl()` in `src/db/index.ts` points strictly to `file:data/education-aid.db`; multi-campus or concurrent production workloads would require a client-server database.
+- **Simulated Document Uploads**: SKTM attachments currently store simulated file metadata rather than real uploaded PDFs/images; production should use object storage (e.g., S3 or R2) with file preview in the review drawer and optional OCR/external verification.
+- **No Authentication or RBAC**: API routes currently operate without login or role enforcement; production should separate Operator, Assessor, and Surveyor permissions with session auth and server-side user attribution.
+- **Single-File Local SQLite**: Local file persistence (`file:data/education-aid.db`) fits single-school demos; multi-campus or high-concurrency deployments should migrate to PostgreSQL or hosted libSQL/Turso.
+- **Static Staff Rosters & Scoring Rules**: `ASSESSOR_OPTIONS`, `SURVEYOR_OPTIONS`, `GRADE_OPTIONS`, and scoring thresholds live in `src/lib/constants.ts`; future iterations can move these into admin-managed database tables and add CSV/Excel batch import/export for school reporting.
 
 ## Project Structure
 
