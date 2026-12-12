@@ -70,29 +70,33 @@ async function initTables(): Promise<void> {
     )
   `);
 
+  // Indexes are stored in SQLite so ORDER BY and WHERE queries avoid scanning all rows.
+  // Sort indexes (SQLite defaults to ASC when DESC is omitted; works in both directions):
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_score ON applications(total_score DESC)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_score ON applications(total_score DESC)" // Highest/Lowest Score sort
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_income_per_capita ON applications(income_per_capita)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_income_per_capita ON applications(income_per_capita)" // Lowest Per Capita Income sort
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_created_at ON applications(created_at DESC)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_created_at ON applications(created_at DESC)" // Newest Applications sort
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_full_name ON applications(full_name)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_full_name ON applications(full_name)" // Name A-Z sort
+  );
+
+  // Filter indexes (speed up WHERE clauses from dashboard dropdowns/checkbox):
+  await client.execute(
+    "CREATE INDEX IF NOT EXISTS idx_applications_document_anomaly ON applications(document_anomaly)" // SKTM Anomaly checkbox filter
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_document_anomaly ON applications(document_anomaly)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_workflow_status ON applications(workflow_status)" // Workflow Stage filter
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_workflow_status ON applications(workflow_status)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_recommendation ON applications(system_recommendation)" // System Recommendation filter
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_recommendation ON applications(system_recommendation)"
-  );
-  await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_final_decision ON applications(final_decision)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_final_decision ON applications(final_decision)" // Final Decision filter
   );
 }
 
