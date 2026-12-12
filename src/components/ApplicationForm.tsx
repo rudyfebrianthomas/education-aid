@@ -136,7 +136,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           onClick={fillRandomData}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
         >
-          <Shuffle className="h-3.5 w-3.5" />
+          <Shuffle className="size-3.5" />
           Fill Random Data
         </button>
       </div>
@@ -149,7 +149,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
 
         {createdBanner && (
           <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle2 className="size-4 shrink-0" />
             <span>{createdBanner}</span>
           </div>
         )}
@@ -397,7 +397,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
                     setHasSimulatedSktmFile(true);
                   }
                 }}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                className="size-4 rounded-sm border-slate-300 text-blue-600"
               />
               Has Financial Hardship Certificate (SKTM)
             </label>
@@ -407,7 +407,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
                 type="checkbox"
                 checked={hasAidCard}
                 onChange={(e) => setHasAidCard(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                className="size-4 rounded-sm border-slate-300 text-blue-600"
               />
               Has Government Aid Card (KIP / PKH)
             </label>
@@ -420,14 +420,14 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
                   type="checkbox"
                   checked={hasSimulatedSktmFile}
                   onChange={(e) => setHasSimulatedSktmFile(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  className="size-4 rounded-sm border-slate-300 text-blue-600"
                 />
                 SKTM Document Attached (Simulated)
               </label>
 
               {simulatedFileName ? (
                 <div className="flex items-center gap-1.5 text-xs text-emerald-700">
-                  <FileText className="h-3.5 w-3.5" />
+                  <FileText className="size-3.5" />
                   <span className="font-mono">{simulatedFileName}</span>
                 </div>
               ) : (

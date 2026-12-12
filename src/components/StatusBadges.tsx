@@ -65,7 +65,7 @@ function StatusBadge({ label, style }: { label: string; style: BadgeStyle }) {
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium ring-1 ring-inset ${style.badge}`}
     >
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
+      <span className={`size-1.5 shrink-0 rounded-full ${style.dot}`} />
       {label}
     </span>
   );

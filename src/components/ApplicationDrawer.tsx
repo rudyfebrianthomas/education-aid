@@ -124,7 +124,7 @@ export function ApplicationDrawer({
             className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
             aria-label="Close details"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 
@@ -185,7 +185,7 @@ export function ApplicationDrawer({
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3 text-xs">
                   <div className="flex items-center gap-2 text-slate-700">
-                    <FileText className="h-3.5 w-3.5 text-slate-400" />
+                    <FileText className="size-3.5 text-slate-400" />
                     <span>
                       SKTM:{" "}
                       <strong className="font-medium text-slate-900">
@@ -220,7 +220,7 @@ export function ApplicationDrawer({
               {warnings.length > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
                   <div className="flex items-center gap-1.5 font-semibold">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <AlertTriangle className="size-3.5 shrink-0" />
                     <span>Validation Warnings</span>
                   </div>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px]">
@@ -267,7 +267,7 @@ export function ApplicationDrawer({
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
+                    <span className="inline-flex size-5 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
                       1
                     </span>
                     <h4 className="text-sm font-semibold text-slate-900">
@@ -286,7 +286,7 @@ export function ApplicationDrawer({
                     type="checkbox"
                     checked={documentsVerified}
                     onChange={(e) => setDocumentsVerified(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded-sm border-slate-300 text-blue-600"
+                    className="mt-0.5 size-4 rounded-sm border-slate-300 text-blue-600"
                   />
                   <span>
                     Mark supporting documents as verified by operator
@@ -381,7 +381,7 @@ export function ApplicationDrawer({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                      className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
                         isSurveyEnabled
                           ? "bg-slate-900 text-white"
                           : "bg-slate-200 text-slate-500"
@@ -485,7 +485,7 @@ export function ApplicationDrawer({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                      className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
                         isDecisionEnabled
                           ? "bg-slate-900 text-white"
                           : "bg-slate-200 text-slate-500"
@@ -538,7 +538,7 @@ export function ApplicationDrawer({
                   )}
 
                   <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="min-w-[200px] flex-1">
+                    <div className="min-w-50 flex-1">
                       <label className="mb-1 block text-xs font-medium text-slate-600">
                         Final School Decision
                       </label>
@@ -564,7 +564,7 @@ export function ApplicationDrawer({
                       disabled={savingDecision}
                       className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle2 className="size-3.5" />
                       {savingDecision ? "Saving..." : "Save Final Decision"}
                     </button>
                   </div>

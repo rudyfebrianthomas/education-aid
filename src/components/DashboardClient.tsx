@@ -81,7 +81,7 @@ export function DashboardClient({
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
+            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
               EA
             </span>
             <div>
@@ -101,7 +101,7 @@ export function DashboardClient({
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>Total Applications</span>
-              <Users className="h-4 w-4 text-slate-400" />
+              <Users className="size-4 text-slate-400" />
             </div>
             <p className="mt-2 text-2xl font-bold text-slate-900">
               {stats.totalApplications.toLocaleString("en-US")}
@@ -117,7 +117,7 @@ export function DashboardClient({
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>Recommended for Survey</span>
-              <ClipboardList className="h-4 w-4 text-emerald-500" />
+              <ClipboardList className="size-4 text-emerald-500" />
             </div>
             <p className="mt-2 text-2xl font-bold text-emerald-700">
               {stats.recommendedForSurvey.toLocaleString("en-US")}
@@ -130,7 +130,7 @@ export function DashboardClient({
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 font-medium text-amber-700">
-                <AlertTriangle className="h-3 w-3" />
+                <AlertTriangle className="size-3" />
                 {stats.documentAnomalies} anomalies
               </span>
             </div>
@@ -139,7 +139,7 @@ export function DashboardClient({
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>Home Survey Queue</span>
-              <Home className="h-4 w-4 text-blue-500" />
+              <Home className="size-4 text-blue-500" />
             </div>
             <p className="mt-2 text-2xl font-bold text-blue-700">
               {stats.proceedToSurvey.toLocaleString("en-US")}
@@ -186,7 +186,7 @@ export function DashboardClient({
                     : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="size-3.5" />
                 {tab.label}
               </button>
             );
@@ -201,8 +201,8 @@ export function DashboardClient({
           <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
             {/* Ordered left-to-right to match table columns */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[220px] flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <div className="relative min-w-55 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={searchInput}
@@ -226,7 +226,7 @@ export function DashboardClient({
                     setAnomalyOnly(e.target.checked);
                     setPage(1);
                   }}
-                  className="h-3.5 w-3.5 rounded-sm border-slate-300 text-amber-600 focus:ring-amber-500"
+                  className="size-3.5 rounded-sm border-slate-300 text-amber-600 focus:ring-amber-500"
                 />
                 SKTM Anomaly
               </label>
@@ -340,8 +340,8 @@ export function DashboardClient({
                         key={row.id}
                         className="transition-colors hover:bg-slate-50/80"
                       >
-                        <td className="min-w-[180px] py-3 pl-4 pr-3">
-                          <div className="max-w-[220px] truncate font-semibold text-slate-900">
+                        <td className="min-w-45 py-3 pl-4 pr-3">
+                          <div className="max-w-55 truncate font-semibold text-slate-900">
                             {row.fullName}
                           </div>
                           <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-slate-500">
@@ -368,7 +368,7 @@ export function DashboardClient({
                                   className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20"
                                   title="Declared SKTM but no supporting file attached"
                                 >
-                                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                                  <AlertTriangle className="size-3 shrink-0" />
                                   SKTM Missing
                                 </span>
                               ) : (
@@ -392,7 +392,7 @@ export function DashboardClient({
                                 aria-label="Documents verified by operator"
                                 className="inline-flex items-center text-emerald-600"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                <CheckCircle2 className="size-3.5 shrink-0" />
                               </span>
                             )}
                           </div>
@@ -429,7 +429,7 @@ export function DashboardClient({
                             className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                           >
                             Review
-                            <ChevronRight className="h-3.5 w-3.5" />
+                            <ChevronRight className="size-3.5" />
                           </button>
                         </td>
                       </tr>
