@@ -8,7 +8,7 @@ Web application for automating student financial aid intake, document anomaly ch
 - **Automated Initial Scoring & Anomaly Flagging**: Server-side scoring (`calculateInitialScore` in `src/lib/scoring.ts`) computes `incomePerCapita`, scores 5 weighted criteria up to 100 points, flags missing SKTM attachments (`documentAnomaly`), and assigns `RECOMMENDED_FOR_SURVEY` (`>= 70` without anomaly), `NEEDS_VERIFICATION` (`50-69` or anomaly), or `NOT_ELIGIBLE` (`< 50`).
 - **Ranked Assessment Queue**: Paginated dashboard (`src/components/DashboardClient.tsx`) supporting search by Student ID, name, or grade, filters by workflow stage, system recommendation, final decision, and SKTM anomalies, plus sorting by score, per-capita income, date, or name.
 - **Assessor Pre-Survey Review**: Side drawer (`src/components/ApplicationDrawer.tsx`) showing score breakdowns and validation warnings, allowing assessors to confirm document verification and set `PROCEED_TO_SURVEY`, hold at `INITIAL_ASSESSMENT`, or `REJECTED_INITIAL` (requiring a written note when overriding the system recommendation).
-- **Home Survey**: Field survey form enabled for `PROCEED_TO_SURVEY` / `SURVEY_COMPLETED` records to log survey officer, 1-5 field condition score, document match status, and notes (`SURVEY_COMPLETED`).
+- **Home Survey**: Field survey form enabled for `PROCEED_TO_SURVEY` / `SURVEY_COMPLETED` records to log survey officer, 1-5 field condition score, and field notes (`SURVEY_COMPLETED`).
 - **Final Eligibility Decision**: Dedicated decision form enabled once the home survey is completed (`SURVEY_COMPLETED`) to set the school's final `ELIGIBLE` or `NOT_ELIGIBLE` outcome.
 
 ## Tech Stack
@@ -69,7 +69,7 @@ npm run seed:reset  # Wipe and re-seed 1,050 synthetic records
 - `POST /api/applications`: Validates input, enforces unique 10-digit `studentId`, computes initial score, and saves a new application.
 - `GET /api/applications/[id]`: Returns full application details for the review drawer.
 - `PATCH /api/applications/[id]/review`: Saves operator document verification (required before `PROCEED_TO_SURVEY`, resolving missing-SKTM anomalies and recalculating score) and assessor initial decision (`PROCEED_TO_SURVEY`, `NEEDS_VERIFICATION`, `REJECTED_INITIAL`) with mandatory note on override.
-- `PATCH /api/applications/[id]/survey`: Records home survey findings (`surveyScore`, `conditionMatches`, `surveyNotes`) and sets `workflowStatus = "SURVEY_COMPLETED"`; requires `PROCEED_TO_SURVEY` or `SURVEY_COMPLETED` status.
+- `PATCH /api/applications/[id]/survey`: Records home survey findings (`surveyScore`, `surveyNotes`) and sets `workflowStatus = "SURVEY_COMPLETED"`; requires `PROCEED_TO_SURVEY` or `SURVEY_COMPLETED` status.
 - `PATCH /api/applications/[id]/decision`: Records final eligibility (`ELIGIBLE` or `NOT_ELIGIBLE`); requires `SURVEY_COMPLETED` status.
 
 ## Assumptions, Limitations & Next Steps

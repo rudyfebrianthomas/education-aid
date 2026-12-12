@@ -103,7 +103,6 @@ export const surveyResultSchema = z.object({
     .int()
     .min(1, "Survey score must be at least 1")
     .max(5, "Survey score must be at most 5"),
-  conditionMatches: z.boolean(),
   surveyNotes: z
     .string()
     .trim()

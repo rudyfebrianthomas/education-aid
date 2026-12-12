@@ -55,7 +55,6 @@ export function ApplicationDrawer({
   // Survey form state
   const [surveyor, setSurveyor] = useState<string>(SURVEYOR_OPTIONS[0]);
   const [surveyScore, setSurveyScore] = useState("4");
-  const [conditionMatches, setConditionMatches] = useState(true);
   const [surveyNotes, setSurveyNotes] = useState("");
   const [finalDecision, setFinalDecision] = useState<"ELIGIBLE" | "NOT_ELIGIBLE">(
     "ELIGIBLE"
@@ -89,7 +88,6 @@ export function ApplicationDrawer({
       setSurveyor(app.surveyor);
     }
     if (app.surveyScore) setSurveyScore(String(app.surveyScore));
-    if (app.conditionMatches !== null) setConditionMatches(app.conditionMatches);
     setSurveyNotes(app.surveyNotes ?? "");
     setFinalDecision(getDefaultFinalDecision(app));
   }
@@ -221,7 +219,6 @@ export function ApplicationDrawer({
         body: JSON.stringify({
           surveyor,
           surveyScore: Number(surveyScore),
-          conditionMatches,
           surveyNotes,
         }),
       });
@@ -651,16 +648,6 @@ export function ApplicationDrawer({
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={conditionMatches}
-                      onChange={(e) => setConditionMatches(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    Field observations match submitted application and SKTM
-                  </label>
-
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">
                       Home Survey Field Notes * (min 5 characters)
@@ -730,7 +717,7 @@ export function ApplicationDrawer({
                   {isDecisionEnabled && (
                     <div
                       className={`rounded-lg px-3 py-2 text-xs ${
-                        item.conditionMatches === false
+                        (item.surveyScore ?? 0) <= 2
                           ? "border border-amber-200 bg-amber-50/80 text-amber-900"
                           : "border border-slate-200 bg-slate-50/70 text-slate-700"
                       }`}
@@ -741,19 +728,19 @@ export function ApplicationDrawer({
                         </span>
                         <span
                           className={
-                            item.conditionMatches === false
+                            (item.surveyScore ?? 0) <= 2
                               ? "text-amber-800"
                               : "text-emerald-700"
                           }
                         >
-                          {item.conditionMatches === false
-                            ? "Field Mismatch Flagged"
-                            : "Verified Match with SKTM"}
+                          {(item.surveyScore ?? 0) <= 2
+                            ? "Low Need / Mismatch"
+                            : "Meets Survey Threshold"}
                         </span>
                       </div>
-                      {item.conditionMatches === false && (
+                      {(item.surveyScore ?? 0) <= 2 && (
                         <p className="mt-1 text-[11px] text-amber-800">
-                          Field observations did not match the submitted application or SKTM. Recommended: Not Eligible.
+                          Survey score is 2 or below. Recommended: Not Eligible.
                         </p>
                       )}
                     </div>

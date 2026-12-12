@@ -67,7 +67,6 @@ export async function PATCH(
         workflowStatus: "SURVEY_COMPLETED",
         surveyor: input.surveyor,
         surveyScore: input.surveyScore,
-        conditionMatches: input.conditionMatches,
         surveyNotes: input.surveyNotes,
         surveyedAt: now,
         updatedAt: now,

@@ -63,15 +63,11 @@ export function getDefaultReviewAction(app: {
 
 export function getDefaultFinalDecision(app: {
   finalDecision: string;
-  conditionMatches: boolean | null;
   surveyScore: number | null;
 }): "ELIGIBLE" | "NOT_ELIGIBLE" {
   if (app.finalDecision === "NOT_ELIGIBLE") return "NOT_ELIGIBLE";
   if (app.finalDecision === "ELIGIBLE") return "ELIGIBLE";
-  if (
-    app.conditionMatches === false ||
-    (app.surveyScore !== null && app.surveyScore <= 2)
-  ) {
+  if (app.surveyScore !== null && app.surveyScore <= 2) {
     return "NOT_ELIGIBLE";
   }
   return "ELIGIBLE";

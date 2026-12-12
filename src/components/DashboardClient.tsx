@@ -480,12 +480,6 @@ export function DashboardClient({
                                 Assessor Override
                               </span>
                             )}
-                            {row.workflowStatus === "SURVEY_COMPLETED" &&
-                              row.conditionMatches === false && (
-                                <span className="text-[10px] font-medium text-amber-700">
-                                  Field Mismatch
-                                </span>
-                              )}
                           </div>
                         </td>
 

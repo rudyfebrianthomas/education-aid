@@ -69,7 +69,6 @@ describe("Schema validation", () => {
     const validSurvey = surveyResultSchema.safeParse({
       surveyor: SURVEYOR_OPTIONS[0],
       surveyScore: 4,
-      conditionMatches: true,
       surveyNotes: "Housing condition matches submitted application.",
     });
     expect(validSurvey.success).toBe(true);
@@ -77,15 +76,13 @@ describe("Schema validation", () => {
     const unregisteredSurveyor = surveyResultSchema.safeParse({
       surveyor: "testing, S.pd",
       surveyScore: 4,
-      conditionMatches: true,
       surveyNotes: "Housing condition matches submitted application.",
     });
     expect(unregisteredSurveyor.success).toBe(false);
 
     const shortNotes = surveyResultSchema.safeParse({
-      surveyor: "Survey Team A (Rizky)",
+      surveyor: SURVEYOR_OPTIONS[0],
       surveyScore: 4,
-      conditionMatches: true,
       surveyNotes: "ok",
     });
     expect(shortNotes.success).toBe(false);
@@ -116,19 +113,10 @@ describe("Schema validation", () => {
     ).toBe("PROCEED_TO_SURVEY");
   });
 
-  it("defaults pending finalDecision to NOT_ELIGIBLE on field mismatch or low survey score", () => {
+  it("defaults pending finalDecision to NOT_ELIGIBLE when survey score <= 2", () => {
     expect(
       getDefaultFinalDecision({
         finalDecision: "PENDING",
-        conditionMatches: false,
-        surveyScore: 4,
-      })
-    ).toBe("NOT_ELIGIBLE");
-
-    expect(
-      getDefaultFinalDecision({
-        finalDecision: "PENDING",
-        conditionMatches: true,
         surveyScore: 2,
       })
     ).toBe("NOT_ELIGIBLE");
@@ -136,7 +124,6 @@ describe("Schema validation", () => {
     expect(
       getDefaultFinalDecision({
         finalDecision: "PENDING",
-        conditionMatches: true,
         surveyScore: 4,
       })
     ).toBe("ELIGIBLE");

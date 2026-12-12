@@ -35,7 +35,6 @@ export const applications = sqliteTable("applications", {
   reviewedAt: text("reviewed_at"),
   surveyor: text("surveyor"),
   surveyScore: integer("survey_score"),
-  conditionMatches: integer("condition_matches", { mode: "boolean" }),
   surveyNotes: text("survey_notes"),
   surveyedAt: text("surveyed_at"),
   finalDecision: text("final_decision").notNull().default("PENDING"),

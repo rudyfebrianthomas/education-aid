@@ -65,7 +65,6 @@ async function initTables(): Promise<void> {
       reviewed_at TEXT,
       surveyor TEXT,
       survey_score INTEGER,
-      condition_matches INTEGER,
       survey_notes TEXT,
       surveyed_at TEXT,
       final_decision TEXT NOT NULL DEFAULT 'PENDING',

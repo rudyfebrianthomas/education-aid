@@ -144,7 +144,6 @@ export function generateDummyApplications(count = 1050): NewApplicationRow[] {
     let isOverride = false;
     let surveyor: string | null = null;
     let surveyScore: number | null = null;
-    let conditionMatches: boolean | null = null;
     let surveyNotes: string | null = null;
     let surveyedAt: string | null = null;
     let finalDecision: "PENDING" | "ELIGIBLE" | "NOT_ELIGIBLE" = "PENDING";
@@ -171,7 +170,6 @@ export function generateDummyApplications(count = 1050): NewApplicationRow[] {
           ).toISOString();
           updatedAt = surveyedAt;
           const validCondition = rand() < 0.85;
-          conditionMatches = validCondition;
           surveyScore = validCondition
             ? Math.floor(rand() * 2) + 4
             : Math.floor(rand() * 2) + 1;
@@ -221,7 +219,6 @@ export function generateDummyApplications(count = 1050): NewApplicationRow[] {
       reviewedAt,
       surveyor,
       surveyScore,
-      conditionMatches,
       surveyNotes,
       surveyedAt,
       finalDecision,
