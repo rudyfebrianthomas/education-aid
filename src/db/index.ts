@@ -14,12 +14,6 @@ const globalForDb = globalThis as unknown as {
 };
 
 function getDatabaseUrl(): string {
-  const envUrl =
-    process.env.TURSO_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim();
-  if (envUrl) {
-    return envUrl;
-  }
-
   const tempDir = os.tmpdir();
   if (!fs.existsSync(tempDir)) {
     fs.mkdirSync(tempDir, { recursive: true });
@@ -29,10 +23,8 @@ function getDatabaseUrl(): string {
 
 function getClient(): Client {
   if (!globalForDb.libsqlClient) {
-    const authToken = process.env.TURSO_AUTH_TOKEN?.trim();
     globalForDb.libsqlClient = createClient({
       url: getDatabaseUrl(),
-      ...(authToken ? { authToken } : {}),
     });
   }
   return globalForDb.libsqlClient;

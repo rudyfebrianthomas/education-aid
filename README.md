@@ -43,7 +43,7 @@ At a 1,000+ student scale, spreadsheet-driven intake and manual scoring create f
 | Topic | Decision | Rationale |
 | --- | --- | --- |
 | **Application Architecture** | Single Next.js App Router codebase (`src/app/` FE + `/api/*` BE) | Keeps deployment simple for a 24-hour deliverable while sharing TypeScript types and Zod validation rules directly between UI and API routes. |
-| **Database** | SQLite in `os.tmpdir()` (`/tmp/education-aid.db` on Vercel) with `@libsql/client` and Drizzle ORM (optional `TURSO_DATABASE_URL` / `DATABASE_URL`) | Requires zero external database server or repo `data/` folder so reviewers can run locally or on Vercel immediately, while 8 SQLite indexes keep filtering/sorting fast across 1,050+ records. |
+| **Database** | SQLite in `os.tmpdir()` (`/tmp/education-aid.db` on Vercel) with `@libsql/client` and Drizzle ORM | Requires zero external database server, env vars, or repo `data/` folder so reviewers can run locally or on Vercel immediately, while 8 SQLite indexes keep filtering/sorting fast across 1,050+ records. |
 | **Sample Data** | Deterministic 1,050-row synthetic seed (`createRng(20261212)` in `src/db/seed-data.ts`) | Matches the 1,000+ student case scale across all workflow stages and auto-seeds on first request via `ensureDbReady()` (`src/db/index.ts`). |
 | **Document Verification** | Simulated SKTM filename/size metadata (`documentsVerified` checkbox) | Technical guidelines allow simulated documents without external integrations; still tests anomaly detection (`hasHardshipLetter && !hasFile && !documentsVerified`) and operator sign-off rules. |
 | **Scoring vs. Automation Boundary** | Transparent rule-based scoring (`0-100`) + locked staff dropdowns (`ASSESSOR_OPTIONS`, `SURVEYOR_OPTIONS`) | Schools need explainable criteria over black-box decisions; fixed staff lists prevent typoed reviewer names, and required override/survey notes maintain audit accountability. |
@@ -91,7 +91,7 @@ npm run seed:reset  # Clear all rows and re-seed 1,050 synthetic records
 
 ## Database & Scoring Model
 
-- **SQLite Persistence (`src/db/index.ts`, `src/db/schema.ts`)**: Stores records in the `applications` table (`education-aid.db` inside `os.tmpdir()`, or `TURSO_DATABASE_URL` / `DATABASE_URL` when set) with 8 indexes on sort columns (`total_score`, `income_per_capita`, `created_at`, `full_name`) and filter columns (`document_anomaly`, `workflow_status`, `system_recommendation`, `final_decision`).
+- **SQLite Persistence (`src/db/index.ts`, `src/db/schema.ts`)**: Stores records in the `applications` table (`education-aid.db` inside `os.tmpdir()`) with 8 indexes on sort columns (`total_score`, `income_per_capita`, `created_at`, `full_name`) and filter columns (`document_anomaly`, `workflow_status`, `system_recommendation`, `final_decision`).
 - **Scoring Weights (`src/lib/constants.ts`, `src/lib/scoring.ts`)**:
   - `incomePerCapita`: 40 pts (`<= 400,000` IDR = 40 down to `> 2,000,000` IDR = 0)
   - `hardshipAndAidCard`: 25 pts (SKTM attached or operator-verified = 18, unverified SKTM claim = 8, Aid Card `KIP / PKH` = 7)
@@ -112,7 +112,7 @@ npm run seed:reset  # Clear all rows and re-seed 1,050 synthetic records
 
 - **Simulated Document Uploads**: SKTM attachments currently store simulated file metadata rather than real uploaded PDFs/images; production should use object storage (e.g., S3 or R2) with file preview in the review drawer and optional OCR/external verification.
 - **No Authentication or RBAC**: API routes currently operate without login or role enforcement; production should separate Operator, Assessor, and Surveyor permissions with session auth and server-side user attribution.
-- **Single-File / Ephemeral SQLite**: Default OS temp SQLite persistence (`os.tmpdir()/education-aid.db`, `/tmp/education-aid.db` on Vercel) fits single-school demos; configure `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (or migrate to PostgreSQL) for persistent multi-instance deployments.
+- **Single-File / Ephemeral SQLite**: OS temp SQLite persistence (`os.tmpdir()/education-aid.db`, `/tmp/education-aid.db` on Vercel) fits single-school demos; multi-campus or persistent multi-instance deployments should migrate to PostgreSQL or hosted libSQL/Turso.
 - **Static Staff Rosters & Scoring Rules**: `ASSESSOR_OPTIONS`, `SURVEYOR_OPTIONS`, `GRADE_OPTIONS`, and scoring thresholds live in `src/lib/constants.ts`; future iterations can move these into admin-managed database tables and add CSV/Excel batch import/export for school reporting.
 
 ## Project Structure
