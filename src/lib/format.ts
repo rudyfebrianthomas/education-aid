@@ -4,7 +4,9 @@ import {
   HOUSING_STATUS,
   RECOMMENDATION_LABELS,
   WORKFLOW_STATUS_LABELS,
+  type DecidedFinalDecision,
   type FinalDecision,
+  type ReviewAction,
   type SystemRecommendation,
   type WorkflowStatus,
 } from "./constants";
@@ -43,7 +45,7 @@ export function getDefaultReviewAction(app: {
   workflowStatus: string;
   reviewedAt: string | null;
   systemRecommendation: string;
-}): "PROCEED_TO_SURVEY" | "NEEDS_VERIFICATION" | "REJECTED_INITIAL" {
+}): ReviewAction {
   if (app.workflowStatus === "REJECTED_INITIAL") return "REJECTED_INITIAL";
   if (
     app.workflowStatus === "PROCEED_TO_SURVEY" ||
@@ -64,7 +66,7 @@ export function getDefaultReviewAction(app: {
 export function getDefaultFinalDecision(app: {
   finalDecision: string;
   surveyScore: number | null;
-}): "ELIGIBLE" | "NOT_ELIGIBLE" {
+}): DecidedFinalDecision {
   if (app.finalDecision === "NOT_ELIGIBLE") return "NOT_ELIGIBLE";
   if (app.finalDecision === "ELIGIBLE") return "ELIGIBLE";
   if (app.surveyScore !== null && app.surveyScore <= 2) {

@@ -8,6 +8,7 @@ import {
   getDashboardStats,
   listApplications,
 } from "@/lib/applications-service";
+import type { SortColumn } from "@/lib/constants";
 import { calculateInitialScore } from "@/lib/scoring";
 import { applicationInputSchema } from "@/lib/validation";
 
@@ -16,11 +17,7 @@ export async function GET(request: NextRequest) {
     const sp = request.nextUrl.searchParams;
     const page = Number(sp.get("page") ?? "1");
     const pageSize = Number(sp.get("pageSize") ?? "20");
-    const sortBy = (sp.get("sortBy") ?? "totalScore") as
-      | "totalScore"
-      | "createdAt"
-      | "incomePerCapita"
-      | "fullName";
+    const sortBy = (sp.get("sortBy") ?? "totalScore") as SortColumn;
     const sortDir = (sp.get("sortDir") ?? "desc") as "asc" | "desc";
 
     const [listResult, stats] = await Promise.all([

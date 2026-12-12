@@ -1,12 +1,12 @@
 "use client";
 
 import { Search } from "lucide-react";
-import type { SortColumn } from "@/hooks/useApplications";
 import {
   FINAL_DECISION_FILTER_OPTIONS,
   RECOMMENDATION_FILTER_OPTIONS,
   SORT_OPTIONS,
   WORKFLOW_FILTER_OPTIONS,
+  type SortColumn,
 } from "@/lib/constants";
 import { FILTER_CONTROL_CLASS } from "../ui/styles";
 

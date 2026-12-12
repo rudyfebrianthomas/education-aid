@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ApplicationRow } from "@/db/schema";
-import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/lib/constants";
+import {
+  ASSESSOR_OPTIONS,
+  SURVEYOR_OPTIONS,
+  type DecidedFinalDecision,
+  type ReviewAction,
+} from "@/lib/constants";
 import { getDefaultFinalDecision, getDefaultReviewAction } from "@/lib/format";
-
-export type ReviewAction =
-  | "PROCEED_TO_SURVEY"
-  | "NEEDS_VERIFICATION"
-  | "REJECTED_INITIAL";
 
 function extractFirstApiError(
   data: { error?: string; issues?: Record<string, string[] | undefined> },
@@ -16,6 +16,26 @@ function extractFirstApiError(
 ): string {
   const firstIssue = Object.values(data.issues ?? {}).flat()[0];
   return firstIssue ?? data.error ?? fallback;
+}
+
+async function requestApplicationDetail(
+  id: number
+): Promise<
+  { ok: true; item: ApplicationRow } | { ok: false; error: string }
+> {
+  try {
+    const res = await fetch(`/api/applications/${id}`);
+    const data = await res.json();
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: data.error ?? "Failed to load application details.",
+      };
+    }
+    return { ok: true, item: data.item };
+  } catch {
+    return { ok: false, error: "Failed to connect to the server." };
+  }
 }
 
 export function useApplicationDetail(
@@ -40,9 +60,8 @@ export function useApplicationDetail(
   const [savingSurvey, setSavingSurvey] = useState(false);
   const [surveyError, setSurveyError] = useState<string | null>(null);
 
-  const [finalDecision, setFinalDecision] = useState<"ELIGIBLE" | "NOT_ELIGIBLE">(
-    "ELIGIBLE"
-  );
+  const [finalDecision, setFinalDecision] =
+    useState<DecidedFinalDecision>("ELIGIBLE");
   const [savingDecision, setSavingDecision] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
 
@@ -78,19 +97,13 @@ export function useApplicationDetail(
     async (id: number) => {
       setLoading(true);
       setErrorMsg(null);
-      try {
-        const res = await fetch(`/api/applications/${id}`);
-        const data = await res.json();
-        if (!res.ok) {
-          setErrorMsg(data.error ?? "Failed to load application details.");
-          return;
-        }
-        applyDetailData(data);
-      } catch {
-        setErrorMsg("Failed to connect to the server.");
-      } finally {
-        setLoading(false);
+      const result = await requestApplicationDetail(id);
+      if (result.ok) {
+        applyDetailData({ item: result.item });
+      } else {
+        setErrorMsg(result.error);
       }
+      setLoading(false);
     },
     [applyDetailData]
   );
@@ -98,23 +111,15 @@ export function useApplicationDetail(
   useEffect(() => {
     if (applicationId === null) return;
     let cancelled = false;
-    fetch(`/api/applications/${applicationId}`)
-      .then(async (res) => {
-        const data = await res.json();
-        if (cancelled) return;
-        if (!res.ok) {
-          setErrorMsg(data.error ?? "Failed to load application details.");
-          return;
-        }
-        applyDetailData(data);
-      })
-      .catch(() => {
-        if (!cancelled) setErrorMsg("Failed to connect to the server.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
+    requestApplicationDetail(applicationId).then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        applyDetailData({ item: result.item });
+      } else {
+        setErrorMsg(result.error);
+      }
+      setLoading(false);
+    });
     return () => {
       cancelled = true;
     };

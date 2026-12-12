@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { applications, type NewApplicationRow } from "@/db/schema";
+import type { SortColumn } from "./constants";
 import type { ScoringResult } from "./scoring";
 import type { ApplicationInput } from "./validation";
 
@@ -12,7 +13,7 @@ interface ApplicationListParams {
   recommendation?: string;
   finalDecision?: string;
   anomalyOnly?: boolean;
-  sortBy?: "totalScore" | "createdAt" | "incomePerCapita" | "fullName";
+  sortBy?: SortColumn;
   sortDir?: "asc" | "desc";
 }
 

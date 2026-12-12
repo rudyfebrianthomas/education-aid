@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApplicationRow } from "@/db/schema";
 import type { DashboardStats } from "@/lib/applications-service";
+import type { SortColumn } from "@/lib/constants";
 
 export interface PaginationMeta {
   page: number;
@@ -10,12 +11,6 @@ export interface PaginationMeta {
   total: number;
   totalPages: number;
 }
-
-export type SortColumn =
-  | "totalScore"
-  | "createdAt"
-  | "incomePerCapita"
-  | "fullName";
 
 export function useApplications(
   initialItems: ApplicationRow[],

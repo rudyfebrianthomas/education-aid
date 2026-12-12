@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import type { z } from "zod";
-import { db, ensureDbReady } from "@/db";
-import { applications, type ApplicationRow } from "@/db/schema";
+import type { ApplicationRow } from "@/db/schema";
+import { getApplicationDetail } from "./applications-service";
 
 /** Parse a route `[id]` param into a positive integer or return a 400 response. */
 export function parseApplicationId(
@@ -41,14 +40,9 @@ export async function findApplicationOr404(
 ): Promise<
   { ok: true; application: ApplicationRow } | { ok: false; response: NextResponse }
 > {
-  await ensureDbReady();
-  const [application] = await db
-    .select()
-    .from(applications)
-    .where(eq(applications.id, id))
-    .limit(1);
+  const detail = await getApplicationDetail(id);
 
-  if (!application) {
+  if (!detail) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -57,5 +51,5 @@ export async function findApplicationOr404(
       ),
     };
   }
-  return { ok: true, application };
+  return { ok: true, application: detail.item };
 }

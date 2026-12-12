@@ -3,13 +3,14 @@
 import type { ReactNode } from "react";
 import { CheckCircle2 } from "lucide-react";
 import type { ApplicationRow } from "@/db/schema";
-import type { ReviewAction } from "@/hooks/useApplicationDetail";
 import {
   ASSESSOR_OPTIONS,
   FINAL_DECISION_OPTIONS,
   REVIEW_ACTION_OPTIONS,
   SURVEY_SCORE_OPTIONS,
   SURVEYOR_OPTIONS,
+  type DecidedFinalDecision,
+  type ReviewAction,
 } from "@/lib/constants";
 import { COMPACT_INPUT_CLASS, TEXTAREA_CLASS } from "../ui/styles";
 
@@ -36,8 +37,8 @@ interface DrawerStepsProps {
   savingSurvey: boolean;
   surveyError: string | null;
   onSaveSurvey: (e: React.FormEvent) => void;
-  finalDecision: "ELIGIBLE" | "NOT_ELIGIBLE";
-  onFinalDecisionChange: (v: "ELIGIBLE" | "NOT_ELIGIBLE") => void;
+  finalDecision: DecidedFinalDecision;
+  onFinalDecisionChange: (v: DecidedFinalDecision) => void;
   savingDecision: boolean;
   decisionError: string | null;
   onSaveDecision: (e: React.FormEvent) => void;
@@ -332,7 +333,7 @@ export function DrawerSteps(props: DrawerStepsProps) {
                 value={props.finalDecision}
                 onChange={(e) =>
                   props.onFinalDecisionChange(
-                    e.target.value as "ELIGIBLE" | "NOT_ELIGIBLE"
+                    e.target.value as DecidedFinalDecision
                   )
                 }
                 className={COMPACT_INPUT_CLASS}

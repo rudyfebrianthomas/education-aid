@@ -166,3 +166,12 @@ export const FINAL_DECISION_OPTIONS = [
   { value: "ELIGIBLE", label: "Eligible for Aid" },
   { value: "NOT_ELIGIBLE", label: "Not Eligible" },
 ] as const;
+
+export type ReviewAction = (typeof REVIEW_ACTION_OPTIONS)[number]["value"];
+export type DecidedFinalDecision =
+  (typeof FINAL_DECISION_OPTIONS)[number]["value"];
+export type SortColumn =
+  | "totalScore"
+  | "createdAt"
+  | "incomePerCapita"
+  | "fullName";

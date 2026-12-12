@@ -7,6 +7,7 @@ import {
   parseApplicationId,
   validationErrorResponse,
 } from "@/lib/api-helpers";
+import type { FamilyCondition, HousingStatus } from "@/lib/constants";
 import { calculateInitialScore } from "@/lib/scoring";
 import { assessorReviewSchema } from "@/lib/validation";
 
@@ -48,16 +49,8 @@ export async function PATCH(
     const updatedScore = calculateInitialScore({
       parentIncome: existing.parentIncome,
       dependentsCount: existing.dependentsCount,
-      housingStatus: existing.housingStatus as
-        | "uninhabitable"
-        | "staying_with_family"
-        | "rented"
-        | "owned",
-      familyCondition: existing.familyCondition as
-        | "orphan_both"
-        | "orphan_father"
-        | "orphan_mother"
-        | "complete",
+      housingStatus: existing.housingStatus as HousingStatus,
+      familyCondition: existing.familyCondition as FamilyCondition,
       hasHardshipLetter: existing.hasHardshipLetter,
       hardshipFileName: existing.hardshipFileName,
       documentsVerified: input.documentsVerified,
