@@ -73,34 +73,31 @@ export function DashboardClient({
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const buildQueryString = useCallback(
-    (overridePage?: number) => {
-      const params = new URLSearchParams({
-        page: String(overridePage ?? page),
-        pageSize: "20",
-        sortBy,
-        sortDir,
-      });
-      if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-      if (workflowStatus !== "ALL")
-        params.set("workflowStatus", workflowStatus);
-      if (recommendation !== "ALL")
-        params.set("recommendation", recommendation);
-      if (finalDecision !== "ALL") params.set("finalDecision", finalDecision);
-      if (anomalyOnly) params.set("anomalyOnly", "true");
-      return params.toString();
-    },
-    [
-      page,
+  const buildQueryString = useCallback(() => {
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: "20",
       sortBy,
       sortDir,
-      debouncedQuery,
-      workflowStatus,
-      recommendation,
-      finalDecision,
-      anomalyOnly,
-    ]
-  );
+    });
+    if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
+    if (workflowStatus !== "ALL")
+      params.set("workflowStatus", workflowStatus);
+    if (recommendation !== "ALL")
+      params.set("recommendation", recommendation);
+    if (finalDecision !== "ALL") params.set("finalDecision", finalDecision);
+    if (anomalyOnly) params.set("anomalyOnly", "true");
+    return params.toString();
+  }, [
+    page,
+    sortBy,
+    sortDir,
+    debouncedQuery,
+    workflowStatus,
+    recommendation,
+    finalDecision,
+    anomalyOnly,
+  ]);
 
   const fetchApplications = useCallback(async () => {
     setLoading(true);
@@ -121,19 +118,8 @@ export function DashboardClient({
       isFirstRender.current = false;
       return;
     }
-    let cancelled = false;
-    fetch(`/api/applications?${buildQueryString()}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        setItems(data.items ?? []);
-        if (data.pagination) setPagination(data.pagination);
-        if (data.stats) setStats(data.stats);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [buildQueryString]);
+    void fetchApplications();
+  }, [fetchApplications]);
 
   const showTable = activeTab === "applications";
 
@@ -141,35 +127,20 @@ export function DashboardClient({
     <div className="min-h-screen bg-slate-50">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-                EA
-              </span>
-              <div>
-                <h1 className="text-base font-bold tracking-tight text-slate-900">
-                  EduAid — Student Financial Aid Assessment
-                </h1>
-                <p className="text-xs text-slate-500">
-                  Automated application intake, document validation, and pre-survey scoring
-                </p>
-              </div>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
+              EA
+            </span>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-slate-900">
+                EduAid — Student Financial Aid Assessment
+              </h1>
+              <p className="text-xs text-slate-500">
+                Automated application intake, document validation, and pre-survey scoring
+              </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setActiveTab((prev) =>
-                prev === "submit" ? "applications" : "submit"
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
-          >
-            <FilePlus2 className="h-3.5 w-3.5" />
-            {activeTab === "submit" ? "Back to Applications" : "New Application"}
-          </button>
         </div>
       </header>
 
@@ -207,18 +178,10 @@ export function DashboardClient({
                   {stats.needsVerification.toLocaleString("en-US")}
                 </span>
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("applications");
-                  setAnomalyOnly((prev) => !prev);
-                  setPage(1);
-                }}
-                className="inline-flex items-center gap-1 font-medium text-amber-700 hover:underline"
-              >
+              <span className="inline-flex items-center gap-1 font-medium text-amber-700">
                 <AlertTriangle className="h-3 w-3" />
                 {stats.documentAnomalies} anomalies
-              </button>
+              </span>
             </div>
           </div>
 

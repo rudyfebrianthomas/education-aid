@@ -326,28 +326,16 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
 
           {hasHardshipLetter && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Upload SKTM (Simulated PDF/JPG)</span>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHardshipFileName(`SKTM_${studentId || "STUDENT"}.pdf`);
-                    setHardshipFileSize(198400);
-                  }}
-                  className="text-xs font-medium text-blue-600 hover:underline"
-                >
-                  Simulate File
-                </button>
-              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload SKTM (Simulated PDF/JPG)</span>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+              </label>
 
               {hardshipFileName ? (
                 <div className="flex items-center gap-1.5 text-xs text-emerald-700">

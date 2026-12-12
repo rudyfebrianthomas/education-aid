@@ -30,7 +30,6 @@ export interface ScoringResult {
   documentAnomaly: boolean;
   warnings: string[];
   systemRecommendation: SystemRecommendation;
-  summaryReason: string;
 }
 
 function scoreIncomePerCapita(perCapita: number): number {
@@ -139,21 +138,15 @@ export function calculateInitialScore(input: ScoringInput): ScoringResult {
   }
 
   let systemRecommendation: SystemRecommendation;
-  let summaryReason: string;
 
   if (documentAnomaly && totalScore >= SCORE_THRESHOLDS.MANUAL_VERIFICATION) {
     systemRecommendation = "NEEDS_VERIFICATION";
-    summaryReason =
-      "Score meets threshold, but the Financial Hardship Letter (SKTM) attachment is incomplete.";
   } else if (totalScore >= SCORE_THRESHOLDS.SURVEY_RECOMMENDATION) {
     systemRecommendation = "RECOMMENDED_FOR_SURVEY";
-    summaryReason = `Score ${totalScore}/100 meets the minimum threshold (>=${SCORE_THRESHOLDS.SURVEY_RECOMMENDATION}) to proceed to home survey.`;
   } else if (totalScore >= SCORE_THRESHOLDS.MANUAL_VERIFICATION) {
     systemRecommendation = "NEEDS_VERIFICATION";
-    summaryReason = `Score ${totalScore}/100 falls in the borderline range (${SCORE_THRESHOLDS.MANUAL_VERIFICATION}-${SCORE_THRESHOLDS.SURVEY_RECOMMENDATION - 1}) and requires assessor review.`;
   } else {
     systemRecommendation = "NOT_ELIGIBLE";
-    summaryReason = `Score ${totalScore}/100 is below the minimum threshold (${SCORE_THRESHOLDS.MANUAL_VERIFICATION}).`;
   }
 
   return {
@@ -163,6 +156,5 @@ export function calculateInitialScore(input: ScoringInput): ScoringResult {
     documentAnomaly,
     warnings,
     systemRecommendation,
-    summaryReason,
   };
 }
