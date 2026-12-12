@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateInitialScore } from "../scoring";
+import { calculateInitialScore } from "@/lib/scoring";
 
 describe("calculateInitialScore", () => {
   it("returns maximum score (100) and survey recommendation for highest need profile", () => {
