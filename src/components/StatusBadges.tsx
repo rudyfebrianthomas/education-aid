@@ -1,16 +1,16 @@
 "use client";
 
 import {
-  labelKeputusanAkhir,
-  labelRekomendasi,
-  labelStatusAlur,
+  labelFinalDecision,
+  labelRecommendation,
+  labelWorkflowStatus,
 } from "@/lib/format";
 
-export function RekomendasiBadge({ value }: { value: string }) {
+export function RecommendationBadge({ value }: { value: string }) {
   const styles =
-    value === "DIREKOMENDASIKAN_SURVEI"
+    value === "RECOMMENDED_FOR_SURVEY"
       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-      : value === "PERLU_VERIFIKASI"
+      : value === "NEEDS_VERIFICATION"
         ? "bg-amber-50 text-amber-700 border-amber-200"
         : "bg-slate-100 text-slate-600 border-slate-200";
 
@@ -18,18 +18,18 @@ export function RekomendasiBadge({ value }: { value: string }) {
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles}`}
     >
-      {labelRekomendasi(value)}
+      {labelRecommendation(value)}
     </span>
   );
 }
 
-export function StatusAlurBadge({ value }: { value: string }) {
+export function WorkflowStatusBadge({ value }: { value: string }) {
   const styles =
-    value === "LANJUT_SURVEI"
+    value === "PROCEED_TO_SURVEY"
       ? "bg-blue-50 text-blue-700 border-blue-200"
-      : value === "SELESAI_SURVEI"
+      : value === "SURVEY_COMPLETED"
         ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-        : value === "DITOLAK_AWAL"
+        : value === "REJECTED_INITIAL"
           ? "bg-rose-50 text-rose-700 border-rose-200"
           : "bg-slate-100 text-slate-700 border-slate-200";
 
@@ -37,16 +37,16 @@ export function StatusAlurBadge({ value }: { value: string }) {
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles}`}
     >
-      {labelStatusAlur(value)}
+      {labelWorkflowStatus(value)}
     </span>
   );
 }
 
-export function KeputusanAkhirBadge({ value }: { value: string }) {
+export function FinalDecisionBadge({ value }: { value: string }) {
   const styles =
-    value === "LAYAK_BANTUAN"
+    value === "ELIGIBLE"
       ? "bg-emerald-600 text-white border-emerald-600"
-      : value === "DITOLAK"
+      : value === "NOT_ELIGIBLE"
         ? "bg-rose-50 text-rose-700 border-rose-200"
         : "bg-slate-50 text-slate-500 border-slate-200";
 
@@ -54,7 +54,7 @@ export function KeputusanAkhirBadge({ value }: { value: string }) {
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles}`}
     >
-      {labelKeputusanAkhir(value)}
+      {labelFinalDecision(value)}
     </span>
   );
 }

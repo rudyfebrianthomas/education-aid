@@ -5,7 +5,12 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [listResult, stats] = await Promise.all([
-    listApplications({ page: 1, pageSize: 20, sortBy: "skorTotal", sortDir: "desc" }),
+    listApplications({
+      page: 1,
+      pageSize: 20,
+      sortBy: "totalScore",
+      sortDir: "desc",
+    }),
     getDashboardStats(),
   ]);
 

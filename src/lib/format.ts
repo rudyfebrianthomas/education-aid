@@ -1,29 +1,29 @@
 import {
-  KEPUTUSAN_AKHIR_LABELS,
-  KONDISI_KELUARGA,
-  REKOMENDASI_LABELS,
-  STATUS_ALUR_LABELS,
-  STATUS_TEMPAT_TINGGAL,
-  type KeputusanAkhir,
-  type RekomendasiSistem,
-  type StatusAlur,
+  FAMILY_CONDITION,
+  FINAL_DECISION_LABELS,
+  HOUSING_STATUS,
+  RECOMMENDATION_LABELS,
+  WORKFLOW_STATUS_LABELS,
+  type FinalDecision,
+  type SystemRecommendation,
+  type WorkflowStatus,
 } from "./constants";
 
-const idrFormatter = new Intl.NumberFormat("id-ID", {
+const idrFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "IDR",
   maximumFractionDigits: 0,
 });
 
-export function formatRupiah(amount: number): string {
+export function formatCurrency(amount: number): string {
   return idrFormatter.format(amount);
 }
 
-export function formatTanggal(isoString: string | null | undefined): string {
+export function formatDateTime(isoString: string | null | undefined): string {
   if (!isoString) return "-";
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -32,24 +32,22 @@ export function formatTanggal(isoString: string | null | undefined): string {
   }).format(date);
 }
 
-export function labelTempatTinggal(value: string): string {
-  return (
-    STATUS_TEMPAT_TINGGAL.find((item) => item.value === value)?.label ?? value
-  );
+export function labelHousingStatus(value: string): string {
+  return HOUSING_STATUS.find((item) => item.value === value)?.label ?? value;
 }
 
-export function labelKondisiKeluarga(value: string): string {
-  return KONDISI_KELUARGA.find((item) => item.value === value)?.label ?? value;
+export function labelFamilyCondition(value: string): string {
+  return FAMILY_CONDITION.find((item) => item.value === value)?.label ?? value;
 }
 
-export function labelRekomendasi(value: string): string {
-  return REKOMENDASI_LABELS[value as RekomendasiSistem] ?? value;
+export function labelRecommendation(value: string): string {
+  return RECOMMENDATION_LABELS[value as SystemRecommendation] ?? value;
 }
 
-export function labelStatusAlur(value: string): string {
-  return STATUS_ALUR_LABELS[value as StatusAlur] ?? value;
+export function labelWorkflowStatus(value: string): string {
+  return WORKFLOW_STATUS_LABELS[value as WorkflowStatus] ?? value;
 }
 
-export function labelKeputusanAkhir(value: string): string {
-  return KEPUTUSAN_AKHIR_LABELS[value as KeputusanAkhir] ?? value;
+export function labelFinalDecision(value: string): string {
+  return FINAL_DECISION_LABELS[value as FinalDecision] ?? value;
 }

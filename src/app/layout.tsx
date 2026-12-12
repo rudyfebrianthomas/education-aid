@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SIBANTU — Sistem Pengajuan & Penilaian Bantuan Pendidikan",
+  title: "EduAid — Student Financial Aid Assessment System",
   description:
-    "Otomasi administrasi, validasi data, dan penilaian awal bantuan biaya pendidikan sekolah sebelum tahap survei rumah.",
+    "Automated application intake, document validation, and pre-survey scoring for school financial aid programs.",
 };
 
 export default function RootLayout({
@@ -25,10 +25,10 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="id"
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-slate-50 text-slate-900 font-sans">
+      <body className="min-h-full bg-slate-50 font-sans text-slate-900">
         {children}
       </body>
     </html>

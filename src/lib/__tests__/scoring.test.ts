@@ -2,82 +2,84 @@ import { describe, expect, it } from "vitest";
 import { calculateInitialScore } from "../scoring";
 
 describe("calculateInitialScore", () => {
-  it("memberikan skor maksimal (100) dan rekomendasi survei untuk kondisi paling rentan", () => {
+  it("returns maximum score (100) and survey recommendation for highest need profile", () => {
     const result = calculateInitialScore({
-      penghasilanOrtu: 800_000,
-      jumlahTanggungan: 5, // 160.000/kapita -> 40
-      statusTempatTinggal: "tidak_layak", // 10
-      kondisiKeluarga: "yatim_piatu", // 10
-      punyaSktm: true,
-      sktmFileName: "SKTM_0081000001.pdf", // 18
-      punyaKip: true, // 7
+      parentIncome: 800_000,
+      dependentsCount: 5, // 160,000/capita -> 40
+      housingStatus: "uninhabitable", // 10
+      familyCondition: "orphan_both", // 10
+      hasHardshipLetter: true,
+      hardshipFileName: "SKTM_0081000001.pdf", // 18
+      hasAidCard: true, // 7
     });
 
-    expect(result.penghasilanPerKapita).toBe(160_000);
-    expect(result.skorTotal).toBe(100);
-    expect(result.anomaliDokumen).toBe(false);
-    expect(result.rekomendasiSistem).toBe("DIREKOMENDASIKAN_SURVEI");
+    expect(result.incomePerCapita).toBe(160_000);
+    expect(result.totalScore).toBe(100);
+    expect(result.documentAnomaly).toBe(false);
+    expect(result.systemRecommendation).toBe("RECOMMENDED_FOR_SURVEY");
   });
 
-  it("menandai anomali dan menahan status menjadi PERLU_VERIFIKASI jika SKTM diklaim tanpa berkas", () => {
+  it("flags anomaly and holds at NEEDS_VERIFICATION when SKTM is declared without file", () => {
     const result = calculateInitialScore({
-      penghasilanOrtu: 900_000,
-      jumlahTanggungan: 4, // 225.000/kapita -> 40
-      statusTempatTinggal: "kontrak", // 6
-      kondisiKeluarga: "yatim", // 7
-      punyaSktm: true,
-      sktmFileName: null, // hanya dapat 8 dari 18
-      punyaKip: true, // 7
+      parentIncome: 900_000,
+      dependentsCount: 4, // 225,000/capita -> 40
+      housingStatus: "rented", // 6
+      familyCondition: "orphan_father", // 7
+      hasHardshipLetter: true,
+      hardshipFileName: null, // 8 instead of 18
+      hasAidCard: true, // 7
     });
 
-    expect(result.skorTotal).toBe(40 + 15 + 10 + 6 + 7); // 78
-    expect(result.anomaliDokumen).toBe(true);
-    expect(result.rekomendasiSistem).toBe("PERLU_VERIFIKASI");
-    expect(result.peringatan.some((p) => p.includes("belum diunggah"))).toBe(true);
+    expect(result.totalScore).toBe(40 + 15 + 10 + 6 + 7); // 78
+    expect(result.documentAnomaly).toBe(true);
+    expect(result.systemRecommendation).toBe("NEEDS_VERIFICATION");
+    expect(result.warnings.some((p) => p.includes("has not been uploaded"))).toBe(
+      true
+    );
   });
 
-  it("memberikan rekomendasi TIDAK_MEMENUHI untuk siswa mampu tanpa SKTM/KIP", () => {
+  it("recommends NOT_ELIGIBLE for higher-income applicants without SKTM/KIP", () => {
     const result = calculateInitialScore({
-      penghasilanOrtu: 6_000_000,
-      jumlahTanggungan: 2, // 3.000.000/kapita -> 0
-      statusTempatTinggal: "milik_sendiri", // 2
-      kondisiKeluarga: "lengkap", // 0
-      punyaSktm: false,
-      sktmFileName: null,
-      punyaKip: false,
+      parentIncome: 6_000_000,
+      dependentsCount: 2, // 3,000,000/capita -> 0
+      housingStatus: "owned", // 2
+      familyCondition: "complete", // 0
+      hasHardshipLetter: false,
+      hardshipFileName: null,
+      hasAidCard: false,
     });
 
-    expect(result.skorTotal).toBe(7); // 0 + 0 + 5 + 2 + 0
-    expect(result.rekomendasiSistem).toBe("TIDAK_MEMENUHI");
+    expect(result.totalScore).toBe(7); // 0 + 0 + 5 + 2 + 0
+    expect(result.systemRecommendation).toBe("NOT_ELIGIBLE");
   });
 
-  it("menangani batas ambang skor 50-69 sebagai PERLU_VERIFIKASI", () => {
+  it("routes borderline scores (50-69) to NEEDS_VERIFICATION", () => {
     const result = calculateInitialScore({
-      penghasilanOrtu: 2_800_000,
-      jumlahTanggungan: 4, // 700.000/kapita -> 32
-      statusTempatTinggal: "kontrak", // 6
-      kondisiKeluarga: "lengkap", // 0
-      punyaSktm: true,
-      sktmFileName: "SKTM_valid.pdf", // 18
-      punyaKip: false, // 0
+      parentIncome: 2_800_000,
+      dependentsCount: 4, // 700,000/capita -> 32
+      housingStatus: "rented", // 6
+      familyCondition: "complete", // 0
+      hasHardshipLetter: true,
+      hardshipFileName: "SKTM_valid.pdf", // 18
+      hasAidCard: false, // 0
     });
     // 32 + 18 + 10 + 6 + 0 = 66
-    expect(result.skorTotal).toBe(66);
-    expect(result.rekomendasiSistem).toBe("PERLU_VERIFIKASI");
+    expect(result.totalScore).toBe(66);
+    expect(result.systemRecommendation).toBe("NEEDS_VERIFICATION");
   });
 
-  it("menjaga keamanan pembagian nol bila jumlahTanggungan <= 0 dan mencatat peringatan Rp 0", () => {
+  it("guards against zero division when dependentsCount <= 0 and warns on IDR 0 income", () => {
     const result = calculateInitialScore({
-      penghasilanOrtu: 0,
-      jumlahTanggungan: 0,
-      statusTempatTinggal: "menumpang",
-      kondisiKeluarga: "lengkap",
-      punyaSktm: false,
-      punyaKip: false,
+      parentIncome: 0,
+      dependentsCount: 0,
+      housingStatus: "staying_with_family",
+      familyCondition: "complete",
+      hasHardshipLetter: false,
+      hasAidCard: false,
     });
 
-    expect(result.penghasilanPerKapita).toBe(0);
-    expect(result.peringatan.some((p) => p.includes("Rp 0"))).toBe(true);
-    expect(Number.isFinite(result.skorTotal)).toBe(true);
+    expect(result.incomePerCapita).toBe(0);
+    expect(result.warnings.some((p) => p.includes("IDR 0"))).toBe(true);
+    expect(Number.isFinite(result.totalScore)).toBe(true);
   });
 });

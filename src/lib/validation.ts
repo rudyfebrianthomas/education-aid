@@ -1,91 +1,102 @@
 import { z } from "zod";
 
-export const statusTempatTinggalEnum = z.enum([
-  "tidak_layak",
-  "menumpang",
-  "kontrak",
-  "milik_sendiri",
+export const housingStatusEnum = z.enum([
+  "uninhabitable",
+  "staying_with_family",
+  "rented",
+  "owned",
 ]);
 
-export const kondisiKeluargaEnum = z.enum([
-  "yatim_piatu",
-  "yatim",
-  "piatu",
-  "lengkap",
+export const familyConditionEnum = z.enum([
+  "orphan_both",
+  "orphan_father",
+  "orphan_mother",
+  "complete",
 ]);
 
 export const applicationInputSchema = z.object({
-  nisn: z
+  studentId: z
     .string()
     .trim()
-    .regex(/^\d{10}$/, "NISN harus terdiri dari tepat 10 digit angka"),
-  nama: z
+    .regex(/^\d{10}$/, "Student ID (NISN) must be exactly 10 digits"),
+  fullName: z
     .string()
     .trim()
-    .min(3, "Nama siswa minimal 3 karakter")
-    .max(120, "Nama siswa maksimal 120 karakter"),
-  kelas: z.string().trim().min(2, "Kelas wajib diisi").max(20),
-  alamat: z
+    .min(3, "Student full name must be at least 3 characters")
+    .max(120, "Student full name must be at most 120 characters"),
+  grade: z.string().trim().min(2, "Grade / class is required").max(20),
+  address: z
     .string()
     .trim()
-    .min(5, "Alamat lengkap minimal 5 karakter")
-    .max(250, "Alamat maksimal 250 karakter"),
-  noHp: z
+    .min(5, "Full address must be at least 5 characters")
+    .max(250, "Address must be at most 250 characters"),
+  phoneNumber: z
     .string()
     .trim()
-    .regex(/^08\d{8,12}$/, "Nomor HP harus diawali 08 dan berjumlah 10-14 digit"),
-  penghasilanOrtu: z.coerce
+    .regex(/^\d{10,14}$/, "Phone number must contain 10-14 digits"),
+  parentIncome: z.coerce
     .number()
-    .int("Penghasilan harus bilangan bulat")
-    .min(0, "Penghasilan tidak boleh negatif")
-    .max(100_000_000, "Penghasilan melebihi batas wajar"),
-  jumlahTanggungan: z.coerce
+    .int("Income must be a whole number")
+    .min(0, "Income cannot be negative")
+    .max(100_000_000, "Income exceeds reasonable limit"),
+  dependentsCount: z.coerce
     .number()
-    .int("Jumlah tanggungan harus bilangan bulat")
-    .min(1, "Jumlah tanggungan minimal 1 orang")
-    .max(20, "Jumlah tanggungan maksimal 20 orang"),
-  statusTempatTinggal: statusTempatTinggalEnum,
-  kondisiKeluarga: kondisiKeluargaEnum,
-  punyaSktm: z.boolean(),
-  sktmFileName: z.string().trim().max(180).nullable().optional(),
-  sktmFileSize: z.coerce.number().int().min(0).max(10_000_000).nullable().optional(),
-  punyaKip: z.boolean(),
+    .int("Dependents count must be a whole number")
+    .min(1, "Dependents count must be at least 1")
+    .max(20, "Dependents count must be at most 20"),
+  housingStatus: housingStatusEnum,
+  familyCondition: familyConditionEnum,
+  hasHardshipLetter: z.boolean(),
+  hardshipFileName: z.string().trim().max(180).nullable().optional(),
+  hardshipFileSize: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(10_000_000)
+    .nullable()
+    .optional(),
+  hasAidCard: z.boolean(),
 });
 
 export type ApplicationInput = z.infer<typeof applicationInputSchema>;
 
 export const assessorReviewSchema = z
   .object({
-    action: z.enum(["LANJUT_SURVEI", "PERLU_VERIFIKASI", "DITOLAK_AWAL"]),
-    dokumenTerverifikasi: z.boolean(),
-    catatanAsesor: z.string().trim().max(500).optional().default(""),
-    reviewedBy: z.string().trim().min(2, "Nama asesor wajib diisi").max(80),
+    action: z.enum([
+      "PROCEED_TO_SURVEY",
+      "NEEDS_VERIFICATION",
+      "REJECTED_INITIAL",
+    ]),
+    documentsVerified: z.boolean(),
+    assessorNotes: z.string().trim().max(500).optional().default(""),
+    reviewedBy: z.string().trim().min(2, "Assessor name is required").max(80),
     isOverride: z.boolean().default(false),
   })
   .refine(
-    (data) => !data.isOverride || data.catatanAsesor.trim().length >= 5,
+    (data) => !data.isOverride || data.assessorNotes.trim().length >= 5,
     {
-      message: "Alasan wajib diisi minimal 5 karakter saat melakukan override rekomendasi sistem",
-      path: ["catatanAsesor"],
+      message:
+        "A reason of at least 5 characters is required when overriding the system recommendation",
+      path: ["assessorNotes"],
     }
   );
 
 export type AssessorReviewInput = z.infer<typeof assessorReviewSchema>;
 
 export const surveyResultSchema = z.object({
-  surveyor: z.string().trim().min(2, "Nama petugas survei wajib diisi").max(80),
-  skorSurvei: z.coerce
+  surveyor: z.string().trim().min(2, "Surveyor name is required").max(80),
+  surveyScore: z.coerce
     .number()
     .int()
-    .min(1, "Skor survei minimal 1")
-    .max(5, "Skor survei maksimal 5"),
-  kondisiSesuai: z.boolean(),
-  catatanSurvei: z
+    .min(1, "Survey score must be at least 1")
+    .max(5, "Survey score must be at most 5"),
+  conditionMatches: z.boolean(),
+  surveyNotes: z
     .string()
     .trim()
-    .min(5, "Catatan hasil survei minimal 5 karakter")
+    .min(5, "Survey notes must be at least 5 characters")
     .max(600),
-  keputusanAkhir: z.enum(["LAYAK_BANTUAN", "DITOLAK"]),
+  finalDecision: z.enum(["ELIGIBLE", "NOT_ELIGIBLE"]),
 });
 
 export type SurveyResultInput = z.infer<typeof surveyResultSchema>;

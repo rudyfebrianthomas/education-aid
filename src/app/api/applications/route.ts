@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { applications, auditLogs } from "@/db/schema";
-import { getDashboardStats, listApplications } from "@/lib/applications-service";
+import {
+  buildNewApplicationRecord,
+  getDashboardStats,
+  listApplications,
+} from "@/lib/applications-service";
 import { calculateInitialScore } from "@/lib/scoring";
 import { applicationInputSchema } from "@/lib/validation";
 
@@ -11,11 +15,11 @@ export async function GET(request: NextRequest) {
     const sp = request.nextUrl.searchParams;
     const page = Number(sp.get("page") ?? "1");
     const pageSize = Number(sp.get("pageSize") ?? "20");
-    const sortBy = (sp.get("sortBy") ?? "skorTotal") as
-      | "skorTotal"
+    const sortBy = (sp.get("sortBy") ?? "totalScore") as
+      | "totalScore"
       | "createdAt"
-      | "penghasilanPerKapita"
-      | "nama";
+      | "incomePerCapita"
+      | "fullName";
     const sortDir = (sp.get("sortDir") ?? "desc") as "asc" | "desc";
 
     const [listResult, stats] = await Promise.all([
@@ -23,10 +27,10 @@ export async function GET(request: NextRequest) {
         page: Number.isFinite(page) ? page : 1,
         pageSize: Number.isFinite(pageSize) ? pageSize : 20,
         q: sp.get("q") ?? undefined,
-        statusAlur: sp.get("statusAlur") ?? undefined,
-        rekomendasi: sp.get("rekomendasi") ?? undefined,
-        keputusanAkhir: sp.get("keputusanAkhir") ?? undefined,
-        anomaliOnly: sp.get("anomaliOnly") === "true",
+        workflowStatus: sp.get("workflowStatus") ?? undefined,
+        recommendation: sp.get("recommendation") ?? undefined,
+        finalDecision: sp.get("finalDecision") ?? undefined,
+        anomalyOnly: sp.get("anomalyOnly") === "true",
         sortBy,
         sortDir,
       }),
@@ -40,7 +44,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("GET /api/applications error:", error);
     return NextResponse.json(
-      { error: "Gagal mengambil data pengajuan." },
+      { error: "Failed to fetch student applications." },
       { status: 500 }
     );
   }
@@ -55,7 +59,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error: "Data pengajuan tidak valid.",
+          error: "Invalid application data.",
           issues: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -67,64 +71,38 @@ export async function POST(request: NextRequest) {
     const existing = await db
       .select({ id: applications.id })
       .from(applications)
-      .where(eq(applications.nisn, input.nisn))
+      .where(eq(applications.studentId, input.studentId))
       .limit(1);
 
     if (existing.length > 0) {
       return NextResponse.json(
-        { error: `NISN ${input.nisn} sudah terdaftar dalam sistem.` },
+        { error: `Student ID (NISN) ${input.studentId} is already registered.` },
         { status: 409 }
       );
     }
 
     const score = calculateInitialScore({
-      penghasilanOrtu: input.penghasilanOrtu,
-      jumlahTanggungan: input.jumlahTanggungan,
-      statusTempatTinggal: input.statusTempatTinggal,
-      kondisiKeluarga: input.kondisiKeluarga,
-      punyaSktm: input.punyaSktm,
-      sktmFileName: input.sktmFileName,
-      punyaKip: input.punyaKip,
+      parentIncome: input.parentIncome,
+      dependentsCount: input.dependentsCount,
+      housingStatus: input.housingStatus,
+      familyCondition: input.familyCondition,
+      hasHardshipLetter: input.hasHardshipLetter,
+      hardshipFileName: input.hardshipFileName,
+      hasAidCard: input.hasAidCard,
     });
 
     const now = new Date().toISOString();
 
     const [created] = await db
       .insert(applications)
-      .values({
-        nisn: input.nisn,
-        nama: input.nama,
-        kelas: input.kelas,
-        alamat: input.alamat,
-        noHp: input.noHp,
-        penghasilanOrtu: input.penghasilanOrtu,
-        jumlahTanggungan: input.jumlahTanggungan,
-        penghasilanPerKapita: score.penghasilanPerKapita,
-        statusTempatTinggal: input.statusTempatTinggal,
-        kondisiKeluarga: input.kondisiKeluarga,
-        punyaSktm: input.punyaSktm,
-        sktmFileName: input.sktmFileName ?? null,
-        sktmFileSize: input.sktmFileSize ?? null,
-        punyaKip: input.punyaKip,
-        dokumenTerverifikasi: false,
-        skorTotal: score.skorTotal,
-        skorBreakdownJson: JSON.stringify(score.breakdown),
-        anomaliDokumen: score.anomaliDokumen,
-        peringatanJson: JSON.stringify(score.peringatan),
-        rekomendasiSistem: score.rekomendasiSistem,
-        statusAlur: "PENILAIAN_AWAL",
-        isOverride: false,
-        keputusanAkhir: "MENUNGGU",
-        createdAt: now,
-        updatedAt: now,
-      })
+      .values(buildNewApplicationRecord(input, score, now))
       .returning();
 
     await db.insert(auditLogs).values({
       applicationId: created.id,
-      actorRole: "SISWA/OPERATOR",
-      action: "PENGAJUAN_BARU",
-      detail: `Pengajuan baru dibuat. Skor awal otomatis: ${score.skorTotal}/100 (${score.rekomendasiSistem}).`,
+      actorRole: "STUDENT/OPERATOR",
+      action: "NEW_APPLICATION",
+      detail: `New application submitted. Automated initial score: ${score.totalScore}/100 (${score.systemRecommendation}).`,
       createdAt: now,
     });
 
@@ -138,7 +116,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("POST /api/applications error:", error);
     return NextResponse.json(
-      { error: "Terjadi kesalahan saat menyimpan pengajuan." },
+      { error: "An error occurred while saving the application." },
       { status: 500 }
     );
   }

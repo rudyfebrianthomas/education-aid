@@ -11,18 +11,18 @@ import {
   X,
 } from "lucide-react";
 import type { ApplicationRow, AuditLogRow } from "@/db/schema";
-import { SCORING_WEIGHTS } from "@/lib/constants";
+import { SCORING_CRITERIA_META } from "@/lib/constants";
 import {
-  formatRupiah,
-  formatTanggal,
-  labelKondisiKeluarga,
-  labelTempatTinggal,
+  formatCurrency,
+  formatDateTime,
+  labelFamilyCondition,
+  labelHousingStatus,
 } from "@/lib/format";
 import type { ScoreBreakdown } from "@/lib/scoring";
 import {
-  KeputusanAkhirBadge,
-  RekomendasiBadge,
-  StatusAlurBadge,
+  FinalDecisionBadge,
+  RecommendationBadge,
+  WorkflowStatusBadge,
 } from "./StatusBadges";
 
 interface ApplicationDrawerProps {
@@ -43,21 +43,21 @@ export function ApplicationDrawer({
 
   // Assessor review form state
   const [reviewAction, setReviewAction] = useState<
-    "LANJUT_SURVEI" | "PERLU_VERIFIKASI" | "DITOLAK_AWAL"
-  >("LANJUT_SURVEI");
-  const [dokumenTerverifikasi, setDokumenTerverifikasi] = useState(false);
-  const [reviewedBy, setReviewedBy] = useState("Siti Rahmawati, S.Pd");
-  const [catatanAsesor, setCatatanAsesor] = useState("");
+    "PROCEED_TO_SURVEY" | "NEEDS_VERIFICATION" | "REJECTED_INITIAL"
+  >("PROCEED_TO_SURVEY");
+  const [documentsVerified, setDocumentsVerified] = useState(false);
+  const [reviewedBy, setReviewedBy] = useState("Sarah Mitchell, B.Ed");
+  const [assessorNotes, setAssessorNotes] = useState("");
   const [savingReview, setSavingReview] = useState(false);
 
   // Survey form state
-  const [surveyor, setSurveyor] = useState("Tim Survei A (Agus)");
-  const [skorSurvei, setSkorSurvei] = useState("4");
-  const [kondisiSesuai, setKondisiSesuai] = useState(true);
-  const [catatanSurvei, setCatatanSurvei] = useState("");
-  const [keputusanAkhir, setKeputusanAkhir] = useState<
-    "LAYAK_BANTUAN" | "DITOLAK"
-  >("LAYAK_BANTUAN");
+  const [surveyor, setSurveyor] = useState("Survey Team A (Alex)");
+  const [surveyScore, setSurveyScore] = useState("4");
+  const [conditionMatches, setConditionMatches] = useState(true);
+  const [surveyNotes, setSurveyNotes] = useState("");
+  const [finalDecision, setFinalDecision] = useState<"ELIGIBLE" | "NOT_ELIGIBLE">(
+    "ELIGIBLE"
+  );
   const [savingSurvey, setSavingSurvey] = useState(false);
 
   function applyDetailData(data: { item: ApplicationRow; logs?: AuditLogRow[] }) {
@@ -65,27 +65,28 @@ export function ApplicationDrawer({
     setItem(app);
     setLogs(data.logs ?? []);
 
-    setDokumenTerverifikasi(app.dokumenTerverifikasi);
-    setCatatanAsesor(app.catatanAsesor ?? "");
+    setDocumentsVerified(app.documentsVerified);
+    setAssessorNotes(app.assessorNotes ?? "");
     if (app.reviewedBy) setReviewedBy(app.reviewedBy);
     setReviewAction(
-      app.statusAlur === "DITOLAK_AWAL"
-        ? "DITOLAK_AWAL"
-        : app.statusAlur === "LANJUT_SURVEI" || app.statusAlur === "SELESAI_SURVEI"
-          ? "LANJUT_SURVEI"
-          : app.rekomendasiSistem === "DIREKOMENDASIKAN_SURVEI"
-            ? "LANJUT_SURVEI"
-            : app.rekomendasiSistem === "TIDAK_MEMENUHI"
-              ? "DITOLAK_AWAL"
-              : "PERLU_VERIFIKASI"
+      app.workflowStatus === "REJECTED_INITIAL"
+        ? "REJECTED_INITIAL"
+        : app.workflowStatus === "PROCEED_TO_SURVEY" ||
+            app.workflowStatus === "SURVEY_COMPLETED"
+          ? "PROCEED_TO_SURVEY"
+          : app.systemRecommendation === "RECOMMENDED_FOR_SURVEY"
+            ? "PROCEED_TO_SURVEY"
+            : app.systemRecommendation === "NOT_ELIGIBLE"
+              ? "REJECTED_INITIAL"
+              : "NEEDS_VERIFICATION"
     );
 
     if (app.surveyor) setSurveyor(app.surveyor);
-    if (app.skorSurvei) setSkorSurvei(String(app.skorSurvei));
-    if (app.kondisiSesuai !== null) setKondisiSesuai(app.kondisiSesuai);
-    setCatatanSurvei(app.catatanSurvei ?? "");
-    setKeputusanAkhir(
-      app.keputusanAkhir === "DITOLAK" ? "DITOLAK" : "LAYAK_BANTUAN"
+    if (app.surveyScore) setSurveyScore(String(app.surveyScore));
+    if (app.conditionMatches !== null) setConditionMatches(app.conditionMatches);
+    setSurveyNotes(app.surveyNotes ?? "");
+    setFinalDecision(
+      app.finalDecision === "NOT_ELIGIBLE" ? "NOT_ELIGIBLE" : "ELIGIBLE"
     );
   }
 
@@ -96,12 +97,12 @@ export function ApplicationDrawer({
       const res = await fetch(`/api/applications/${id}`);
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error ?? "Gagal memuat detail.");
+        setErrorMsg(data.error ?? "Failed to load application details.");
         return;
       }
       applyDetailData(data);
     } catch {
-      setErrorMsg("Gagal terhubung ke server.");
+      setErrorMsg("Failed to connect to the server.");
     } finally {
       setLoading(false);
     }
@@ -115,13 +116,13 @@ export function ApplicationDrawer({
         const data = await res.json();
         if (cancelled) return;
         if (!res.ok) {
-          setErrorMsg(data.error ?? "Gagal memuat detail.");
+          setErrorMsg(data.error ?? "Failed to load application details.");
           return;
         }
         applyDetailData(data);
       })
       .catch(() => {
-        if (!cancelled) setErrorMsg("Gagal terhubung ke server.");
+        if (!cancelled) setErrorMsg("Failed to connect to the server.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -135,20 +136,20 @@ export function ApplicationDrawer({
   if (applicationId === null) return null;
 
   const breakdown: ScoreBreakdown | null = item
-    ? (JSON.parse(item.skorBreakdownJson) as ScoreBreakdown)
+    ? (JSON.parse(item.scoreBreakdownJson) as ScoreBreakdown)
     : null;
-  const peringatan: string[] = item
-    ? (JSON.parse(item.peringatanJson) as string[])
+  const warnings: string[] = item
+    ? (JSON.parse(item.warningsJson) as string[])
     : [];
 
   const isSystemMismatch =
     item !== null &&
-    ((item.rekomendasiSistem === "DIREKOMENDASIKAN_SURVEI" &&
-      reviewAction !== "LANJUT_SURVEI") ||
-      (item.rekomendasiSistem === "TIDAK_MEMENUHI" &&
-        reviewAction !== "DITOLAK_AWAL") ||
-      (item.rekomendasiSistem === "PERLU_VERIFIKASI" &&
-        reviewAction !== "PERLU_VERIFIKASI"));
+    ((item.systemRecommendation === "RECOMMENDED_FOR_SURVEY" &&
+      reviewAction !== "PROCEED_TO_SURVEY") ||
+      (item.systemRecommendation === "NOT_ELIGIBLE" &&
+        reviewAction !== "REJECTED_INITIAL") ||
+      (item.systemRecommendation === "NEEDS_VERIFICATION" &&
+        reviewAction !== "NEEDS_VERIFICATION"));
 
   async function handleSaveReview(e: React.FormEvent) {
     e.preventDefault();
@@ -161,8 +162,8 @@ export function ApplicationDrawer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: reviewAction,
-          dokumenTerverifikasi,
-          catatanAsesor,
+          documentsVerified,
+          assessorNotes,
           reviewedBy,
           isOverride: isSystemMismatch,
         }),
@@ -170,16 +171,16 @@ export function ApplicationDrawer({
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(
-          data.issues?.catatanAsesor?.[0] ??
+          data.issues?.assessorNotes?.[0] ??
             data.error ??
-            "Gagal menyimpan keputusan asesor."
+            "Failed to save assessor decision."
         );
         return;
       }
       await loadDetail(item.id);
       onUpdated();
     } catch {
-      setErrorMsg("Gagal mengirim review asesor.");
+      setErrorMsg("Failed to submit assessor review.");
     } finally {
       setSavingReview(false);
     }
@@ -196,25 +197,25 @@ export function ApplicationDrawer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           surveyor,
-          skorSurvei: Number(skorSurvei),
-          kondisiSesuai,
-          catatanSurvei,
-          keputusanAkhir,
+          surveyScore: Number(surveyScore),
+          conditionMatches,
+          surveyNotes,
+          finalDecision,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(
-          data.issues?.catatanSurvei?.[0] ??
+          data.issues?.surveyNotes?.[0] ??
             data.error ??
-            "Gagal menyimpan hasil survei."
+            "Failed to save survey results."
         );
         return;
       }
       await loadDetail(item.id);
       onUpdated();
     } catch {
-      setErrorMsg("Gagal mengirim hasil survei.");
+      setErrorMsg("Failed to submit survey results.");
     } finally {
       setSavingSurvey(false);
     }
@@ -228,19 +229,19 @@ export function ApplicationDrawer({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-lg font-semibold text-slate-900">
-                {item ? item.nama : "Memuat Detail..."}
+                {item ? item.fullName : "Loading Details..."}
               </h3>
               {item && (
                 <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
-                  {item.nisn}
+                  {item.studentId}
                 </span>
               )}
             </div>
             {item && (
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <StatusAlurBadge value={item.statusAlur} />
-                <RekomendasiBadge value={item.rekomendasiSistem} />
-                <KeputusanAkhirBadge value={item.keputusanAkhir} />
+                <WorkflowStatusBadge value={item.workflowStatus} />
+                <RecommendationBadge value={item.systemRecommendation} />
+                <FinalDecisionBadge value={item.finalDecision} />
               </div>
             )}
           </div>
@@ -248,7 +249,7 @@ export function ApplicationDrawer({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Tutup detail"
+            aria-label="Close details"
           >
             <X className="h-5 w-5" />
           </button>
@@ -257,7 +258,7 @@ export function ApplicationDrawer({
         {/* Body */}
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
           {loading && !item && (
-            <p className="text-sm text-slate-500">Memuat data pengajuan...</p>
+            <p className="text-sm text-slate-500">Loading application data...</p>
           )}
 
           {errorMsg && (
@@ -271,57 +272,57 @@ export function ApplicationDrawer({
               {/* Student Profile & Document Simulation */}
               <section className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-3">
                 <div>
-                  <span className="text-slate-400">Kelas</span>
-                  <p className="font-semibold text-slate-800">{item.kelas}</p>
+                  <span className="text-slate-400">Grade</span>
+                  <p className="font-semibold text-slate-800">{item.grade}</p>
                 </div>
                 <div>
-                  <span className="text-slate-400">No. HP</span>
+                  <span className="text-slate-400">Phone Number</span>
                   <p className="font-mono font-medium text-slate-800">
-                    {item.noHp}
+                    {item.phoneNumber}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-400">Tanggungan</span>
+                  <span className="text-slate-400">Dependents</span>
                   <p className="font-semibold text-slate-800">
-                    {item.jumlahTanggungan} orang
+                    {item.dependentsCount} people
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-400">Penghasilan Ortu</span>
+                  <span className="text-slate-400">Parent Income</span>
                   <p className="font-mono font-semibold text-slate-800">
-                    {formatRupiah(item.penghasilanOrtu)}
+                    {formatCurrency(item.parentIncome)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-400">Per Kapita</span>
+                  <span className="text-slate-400">Per Capita</span>
                   <p className="font-mono font-semibold text-slate-800">
-                    {formatRupiah(item.penghasilanPerKapita)}
+                    {formatCurrency(item.incomePerCapita)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-400">Kondisi Keluarga</span>
+                  <span className="text-slate-400">Family Condition</span>
                   <p className="font-semibold text-slate-800">
-                    {labelKondisiKeluarga(item.kondisiKeluarga)}
+                    {labelFamilyCondition(item.familyCondition)}
                   </p>
                 </div>
                 <div className="col-span-2 sm:col-span-3">
-                  <span className="text-slate-400">Alamat &amp; Tempat Tinggal</span>
+                  <span className="text-slate-400">Address &amp; Housing</span>
                   <p className="font-medium text-slate-800">
-                    {item.alamat} ({labelTempatTinggal(item.statusTempatTinggal)})
+                    {item.address} ({labelHousingStatus(item.housingStatus)})
                   </p>
                 </div>
                 <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 sm:col-span-3">
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-slate-500" />
                     <span>
-                      SKTM:{" "}
+                      Hardship Letter (SKTM):{" "}
                       <strong>
-                        {item.punyaSktm
-                          ? item.sktmFileName ?? "Belum diunggah"
-                          : "Tidak memiliki"}
+                        {item.hasHardshipLetter
+                          ? item.hardshipFileName ?? "Not uploaded"
+                          : "None"}
                       </strong>
                     </span>
-                    {item.punyaKip && (
+                    {item.hasAidCard && (
                       <span className="rounded bg-blue-100 px-1.5 py-0.5 font-medium text-blue-700">
                         KIP/PKH
                       </span>
@@ -329,28 +330,28 @@ export function ApplicationDrawer({
                   </div>
                   <span
                     className={`font-medium ${
-                      item.dokumenTerverifikasi
+                      item.documentsVerified
                         ? "text-emerald-700"
                         : "text-slate-500"
                     }`}
                   >
-                    {item.dokumenTerverifikasi
-                      ? "Berkas Terverifikasi Operator"
-                      : "Belum Diverifikasi"}
+                    {item.documentsVerified
+                      ? "Verified by Operator"
+                      : "Pending Verification"}
                   </span>
                 </div>
               </section>
 
               {/* Warnings */}
-              {peringatan.length > 0 && (
+              {warnings.length > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
                   <div className="flex items-center gap-1.5 font-semibold">
                     <AlertTriangle className="h-4 w-4" />
-                    <span>Peringatan Validasi Sistem</span>
+                    <span>System Validation Warnings</span>
                   </div>
                   <ul className="mt-1.5 list-disc space-y-1 pl-4">
-                    {peringatan.map((p, i) => (
-                      <li key={i}>{p}</li>
+                    {warnings.map((w, i) => (
+                      <li key={i}>{w}</li>
                     ))}
                   </ul>
                 </div>
@@ -360,47 +361,21 @@ export function ApplicationDrawer({
               <section className="space-y-3 rounded-xl border border-slate-200 p-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-semibold text-slate-900">
-                    Rincian Penilaian Awal Otomatis
+                    Automated Initial Score Breakdown
                   </h4>
                   <span className="font-mono text-lg font-bold text-slate-900">
-                    {item.skorTotal}/100
+                    {item.totalScore}/100
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                  {[
-                    {
-                      label: "Penghasilan per Kapita",
-                      val: breakdown.penghasilanPerKapita,
-                      max: SCORING_WEIGHTS.penghasilanPerKapita,
-                    },
-                    {
-                      label: "SKTM & KIP/PKH",
-                      val: breakdown.sktmDanKip,
-                      max: SCORING_WEIGHTS.sktmDanKip,
-                    },
-                    {
-                      label: "Jumlah Tanggungan",
-                      val: breakdown.tanggungan,
-                      max: SCORING_WEIGHTS.tanggungan,
-                    },
-                    {
-                      label: "Tempat Tinggal",
-                      val: breakdown.tempatTinggal,
-                      max: SCORING_WEIGHTS.tempatTinggal,
-                    },
-                    {
-                      label: "Kondisi Keluarga",
-                      val: breakdown.kondisiKeluarga,
-                      max: SCORING_WEIGHTS.kondisiKeluarga,
-                    },
-                  ].map((crit) => (
+                  {SCORING_CRITERIA_META.map((crit) => (
                     <div
-                      key={crit.label}
+                      key={crit.key}
                       className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2"
                     >
                       <span className="text-slate-600">{crit.label}</span>
                       <span className="font-mono font-semibold text-slate-900">
-                        {crit.val}/{crit.max}
+                        {breakdown[crit.key]}/{crit.max}
                       </span>
                     </div>
                   ))}
@@ -415,52 +390,52 @@ export function ApplicationDrawer({
                 <div className="flex items-center gap-2">
                   <ClipboardCheck className="h-4 w-4 text-blue-600" />
                   <h4 className="text-sm font-semibold text-slate-900">
-                    Verifikasi Operator &amp; Keputusan Asesor (Tahap 3–4)
+                    Operator Check &amp; Assessor Decision (Stages 3-4)
                   </h4>
                 </div>
 
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
                   <input
                     type="checkbox"
-                    checked={dokumenTerverifikasi}
-                    onChange={(e) => setDokumenTerverifikasi(e.target.checked)}
+                    checked={documentsVerified}
+                    onChange={(e) => setDocumentsVerified(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300 text-blue-600"
                   />
-                  Tandai berkas dokumen sudah diperiksa operator
+                  Mark supporting documents as verified by operator
                 </label>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">
-                      Keputusan Tahap Awal
+                      Initial Stage Decision
                     </label>
                     <select
                       value={reviewAction}
                       onChange={(e) =>
                         setReviewAction(
                           e.target.value as
-                            | "LANJUT_SURVEI"
-                            | "PERLU_VERIFIKASI"
-                            | "DITOLAK_AWAL"
+                            | "PROCEED_TO_SURVEY"
+                            | "NEEDS_VERIFICATION"
+                            | "REJECTED_INITIAL"
                         )
                       }
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
                     >
-                      <option value="LANJUT_SURVEI">
-                        Rekomendasikan Lanjut Survei Rumah
+                      <option value="PROCEED_TO_SURVEY">
+                        Recommend for Home Survey
                       </option>
-                      <option value="PERLU_VERIFIKASI">
-                        Tahan / Perlu Verifikasi Lanjutan
+                      <option value="NEEDS_VERIFICATION">
+                        Hold / Needs Further Verification
                       </option>
-                      <option value="DITOLAK_AWAL">
-                        Tolak di Tahap Awal
+                      <option value="REJECTED_INITIAL">
+                        Reject at Initial Stage
                       </option>
                     </select>
                   </div>
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">
-                      Nama Asesor / Pemeriksa
+                      Assessor / Reviewer Name
                     </label>
                     <input
                       type="text"
@@ -474,19 +449,19 @@ export function ApplicationDrawer({
 
                 {isSystemMismatch && (
                   <p className="rounded bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
-                    Pilihan berbeda dari rekomendasi sistem (override). Wajib mengisi alasan pada catatan asesor.
+                    Selection differs from system recommendation (override). A written reason in Assessor Notes is required.
                   </p>
                 )}
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Catatan Asesor {isSystemMismatch ? "*" : "(Opsional)"}
+                    Assessor Notes {isSystemMismatch ? "*" : "(Optional)"}
                   </label>
                   <textarea
                     rows={2}
-                    value={catatanAsesor}
-                    onChange={(e) => setCatatanAsesor(e.target.value)}
-                    placeholder="Contoh: Berkas SKTM lengkap, layak masuk daftar survei rumah."
+                    value={assessorNotes}
+                    onChange={(e) => setAssessorNotes(e.target.value)}
+                    placeholder="Example: SKTM verified, eligible for home survey queue."
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
                   />
                 </div>
@@ -497,7 +472,7 @@ export function ApplicationDrawer({
                     disabled={savingReview}
                     className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
                   >
-                    {savingReview ? "Menyimpan..." : "Simpan Keputusan Asesor"}
+                    {savingReview ? "Saving..." : "Save Assessor Decision"}
                   </button>
                 </div>
               </form>
@@ -506,8 +481,8 @@ export function ApplicationDrawer({
               <form
                 onSubmit={handleSaveSurvey}
                 className={`space-y-3 rounded-xl border p-4 ${
-                  item.statusAlur === "LANJUT_SURVEI" ||
-                  item.statusAlur === "SELESAI_SURVEI"
+                  item.workflowStatus === "PROCEED_TO_SURVEY" ||
+                  item.workflowStatus === "SURVEY_COMPLETED"
                     ? "border-blue-200 bg-blue-50/40"
                     : "border-slate-200 bg-slate-50 opacity-65"
                 }`}
@@ -516,28 +491,28 @@ export function ApplicationDrawer({
                   <div className="flex items-center gap-2">
                     <Home className="h-4 w-4 text-blue-600" />
                     <h4 className="text-sm font-semibold text-slate-900">
-                      Hasil Survei Rumah &amp; Kelayakan Akhir (Tahap 5–6)
+                      Home Survey &amp; Final Eligibility (Stages 5-6)
                     </h4>
                   </div>
-                  {item.statusAlur !== "LANJUT_SURVEI" &&
-                    item.statusAlur !== "SELESAI_SURVEI" && (
+                  {item.workflowStatus !== "PROCEED_TO_SURVEY" &&
+                    item.workflowStatus !== "SURVEY_COMPLETED" && (
                       <span className="text-[11px] font-medium text-slate-500">
-                        Setujui Lanjut Survei dulu untuk mengaktifkan
+                        Approve Proceed to Survey first to enable
                       </span>
                     )}
                 </div>
 
                 <fieldset
                   disabled={
-                    item.statusAlur !== "LANJUT_SURVEI" &&
-                    item.statusAlur !== "SELESAI_SURVEI"
+                    item.workflowStatus !== "PROCEED_TO_SURVEY" &&
+                    item.workflowStatus !== "SURVEY_COMPLETED"
                   }
                   className="space-y-3"
                 >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-600">
-                        Petugas Survei
+                        Survey Officer
                       </label>
                       <input
                         type="text"
@@ -549,35 +524,35 @@ export function ApplicationDrawer({
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-600">
-                        Skor Kondisi (1–5)
+                        Field Condition Score (1-5)
                       </label>
                       <select
-                        value={skorSurvei}
-                        onChange={(e) => setSkorSurvei(e.target.value)}
+                        value={surveyScore}
+                        onChange={(e) => setSurveyScore(e.target.value)}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                       >
-                        <option value="5">5 - Sangat Membutuhkan</option>
-                        <option value="4">4 - Membutuhkan</option>
-                        <option value="3">3 - Cukup Membutuhkan</option>
-                        <option value="2">2 - Kurang Prioritas</option>
-                        <option value="1">1 - Tidak Sesuai / Mampu</option>
+                        <option value="5">5 - High Need</option>
+                        <option value="4">4 - In Need</option>
+                        <option value="3">3 - Moderate Need</option>
+                        <option value="2">2 - Low Priority</option>
+                        <option value="1">1 - Mismatch / Sufficient</option>
                       </select>
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-600">
-                        Keputusan Akhir Sekolah
+                        Final School Decision
                       </label>
                       <select
-                        value={keputusanAkhir}
+                        value={finalDecision}
                         onChange={(e) =>
-                          setKeputusanAkhir(
-                            e.target.value as "LAYAK_BANTUAN" | "DITOLAK"
+                          setFinalDecision(
+                            e.target.value as "ELIGIBLE" | "NOT_ELIGIBLE"
                           )
                         }
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                       >
-                        <option value="LAYAK_BANTUAN">Layak Menerima Bantuan</option>
-                        <option value="DITOLAK">Tidak Layak Bantuan</option>
+                        <option value="ELIGIBLE">Eligible for Aid</option>
+                        <option value="NOT_ELIGIBLE">Not Eligible</option>
                       </select>
                     </div>
                   </div>
@@ -585,22 +560,22 @@ export function ApplicationDrawer({
                   <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
                     <input
                       type="checkbox"
-                      checked={kondisiSesuai}
-                      onChange={(e) => setKondisiSesuai(e.target.checked)}
+                      checked={conditionMatches}
+                      onChange={(e) => setConditionMatches(e.target.checked)}
                       className="h-4 w-4 rounded border-slate-300 text-blue-600"
                     />
-                    Kondisi lapangan sesuai dengan data dan SKTM yang diajukan
+                    Field observations match submitted application and SKTM
                   </label>
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">
-                      Catatan Lapangan Survei *
+                      Home Survey Field Notes *
                     </label>
                     <textarea
                       rows={2}
-                      value={catatanSurvei}
-                      onChange={(e) => setCatatanSurvei(e.target.value)}
-                      placeholder="Ringkasan hasil kunjungan rumah dan verifikasi tetangga/RT."
+                      value={surveyNotes}
+                      onChange={(e) => setSurveyNotes(e.target.value)}
+                      placeholder="Summary of home visit findings and neighborhood confirmation."
                       required
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                     />
@@ -613,9 +588,7 @@ export function ApplicationDrawer({
                       className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      {savingSurvey
-                        ? "Menyimpan..."
-                        : "Tetapkan Kelayakan Akhir"}
+                      {savingSurvey ? "Saving..." : "Finalize Eligibility"}
                     </button>
                   </div>
                 </fieldset>
@@ -625,11 +598,11 @@ export function ApplicationDrawer({
               <section className="space-y-2.5 border-t border-slate-200 pt-4">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
                   <History className="h-3.5 w-3.5" />
-                  <span>Riwayat Audit Keputusan</span>
+                  <span>Decision Audit Trail</span>
                 </div>
                 {logs.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    Belum ada log aktivitas tambahan untuk pengajuan ini.
+                    No activity logs recorded for this application yet.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -642,7 +615,7 @@ export function ApplicationDrawer({
                           <span className="font-semibold text-slate-700">
                             {log.actorRole} · {log.action}
                           </span>
-                          <span>{formatTanggal(log.createdAt)}</span>
+                          <span>{formatDateTime(log.createdAt)}</span>
                         </div>
                         <p className="mt-1 text-slate-700">{log.detail}</p>
                       </div>

@@ -43,7 +43,7 @@ export function parseCsvText(rawText: string): CsvParseResult {
     return { headers: [], rows: [] };
   }
 
-  // Support comma or semicolon delimiter (common in Indonesian Excel CSV exports)
+  // Support comma or semicolon delimiter (common in regional Excel CSV exports)
   const firstLine = lines[0];
   const delimiter =
     (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0)
@@ -70,26 +70,28 @@ export function parseCsvText(rawText: string): CsvParseResult {
 function parseBool(value: string | undefined): boolean {
   if (!value) return false;
   const normalized = value.trim().toLowerCase();
-  return ["1", "true", "ya", "yes", "y", "ada"].includes(normalized);
+  return ["1", "true", "yes", "y", "ya"].includes(normalized);
 }
 
 export function mapCsvRowToApplicationInput(
   row: Record<string, string>
 ): Record<string, unknown> {
+  const hardshipFileName = (row.hardship_file_name ?? row.sktm_file_name ?? "").trim() || null;
+
   return {
-    nisn: (row.nisn ?? "").trim(),
-    nama: (row.nama ?? row.nama_siswa ?? "").trim(),
-    kelas: (row.kelas ?? "").trim(),
-    alamat: (row.alamat ?? "").trim(),
-    noHp: (row.no_hp ?? row.nohp ?? row.hp ?? "").trim(),
-    penghasilanOrtu: row.penghasilan_ortu ?? row.penghasilan ?? "0",
-    jumlahTanggungan: row.jumlah_tanggungan ?? row.tanggungan ?? "1",
-    statusTempatTinggal: (row.status_tempat_tinggal ?? row.tempat_tinggal ?? "kontrak").trim(),
-    kondisiKeluarga: (row.kondisi_keluarga ?? "lengkap").trim(),
-    punyaSktm: parseBool(row.punya_sktm ?? row.sktm),
-    sktmFileName: (row.sktm_file_name ?? row.file_sktm ?? "").trim() || null,
-    sktmFileSize: row.sktm_file_name ? 256_000 : null,
-    punyaKip: parseBool(row.punya_kip ?? row.kip),
+    studentId: (row.student_id ?? row.nisn ?? "").trim(),
+    fullName: (row.full_name ?? row.name ?? "").trim(),
+    grade: (row.grade ?? row.class ?? "").trim(),
+    address: (row.address ?? "").trim(),
+    phoneNumber: (row.phone_number ?? row.phone ?? "").trim(),
+    parentIncome: row.parent_income ?? row.income ?? "0",
+    dependentsCount: row.dependents_count ?? row.dependents ?? "1",
+    housingStatus: (row.housing_status ?? "rented").trim(),
+    familyCondition: (row.family_condition ?? "complete").trim(),
+    hasHardshipLetter: parseBool(row.has_hardship_letter ?? row.has_sktm),
+    hardshipFileName,
+    hardshipFileSize: hardshipFileName ? 256_000 : null,
+    hasAidCard: parseBool(row.has_aid_card ?? row.has_kip),
   };
 }
 

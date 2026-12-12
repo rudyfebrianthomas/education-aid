@@ -1,151 +1,168 @@
 import {
-  KondisiKeluarga,
-  RekomendasiSistem,
+  FamilyCondition,
+  HousingStatus,
   SCORE_THRESHOLDS,
-  StatusTempatTinggal,
+  SystemRecommendation,
 } from "./constants";
 
 export interface ScoringInput {
-  penghasilanOrtu: number;
-  jumlahTanggungan: number;
-  statusTempatTinggal: StatusTempatTinggal;
-  kondisiKeluarga: KondisiKeluarga;
-  punyaSktm: boolean;
-  sktmFileName?: string | null;
-  punyaKip: boolean;
+  parentIncome: number;
+  dependentsCount: number;
+  housingStatus: HousingStatus;
+  familyCondition: FamilyCondition;
+  hasHardshipLetter: boolean;
+  hardshipFileName?: string | null;
+  hasAidCard: boolean;
 }
 
 export interface ScoreBreakdown {
-  penghasilanPerKapita: number;
-  sktmDanKip: number;
-  tanggungan: number;
-  tempatTinggal: number;
-  kondisiKeluarga: number;
+  incomePerCapita: number;
+  hardshipAndAidCard: number;
+  dependents: number;
+  housingStatus: number;
+  familyCondition: number;
 }
 
 export interface ScoringResult {
-  skorTotal: number;
-  penghasilanPerKapita: number;
+  totalScore: number;
+  incomePerCapita: number;
   breakdown: ScoreBreakdown;
-  anomaliDokumen: boolean;
-  peringatan: string[];
-  rekomendasiSistem: RekomendasiSistem;
-  alasanRingkas: string;
+  documentAnomaly: boolean;
+  warnings: string[];
+  systemRecommendation: SystemRecommendation;
+  summaryReason: string;
 }
 
-function scorePenghasilanPerKapita(perKapita: number): number {
-  if (perKapita <= 400_000) return 40;
-  if (perKapita <= 750_000) return 32;
-  if (perKapita <= 1_250_000) return 22;
-  if (perKapita <= 2_000_000) return 12;
+function scoreIncomePerCapita(perCapita: number): number {
+  if (perCapita <= 400_000) return 40;
+  if (perCapita <= 750_000) return 32;
+  if (perCapita <= 1_250_000) return 22;
+  if (perCapita <= 2_000_000) return 12;
   return 0;
 }
 
-function scoreSktmDanKip(
-  punyaSktm: boolean,
+function scoreHardshipAndAidCard(
+  hasHardshipLetter: boolean,
   hasFile: boolean,
-  punyaKip: boolean
+  hasAidCard: boolean
 ): number {
   let score = 0;
-  if (punyaSktm) {
+  if (hasHardshipLetter) {
     score += hasFile ? 18 : 8;
   }
-  if (punyaKip) {
+  if (hasAidCard) {
     score += 7;
   }
   return score;
 }
 
-function scoreTanggungan(jumlahTanggungan: number): number {
-  if (jumlahTanggungan >= 5) return 15;
-  if (jumlahTanggungan >= 3) return 10;
-  if (jumlahTanggungan === 2) return 5;
+function scoreDependents(dependentsCount: number): number {
+  if (dependentsCount >= 5) return 15;
+  if (dependentsCount >= 3) return 10;
+  if (dependentsCount === 2) return 5;
   return 2;
 }
 
-function scoreTempatTinggal(status: StatusTempatTinggal): number {
+function scoreHousingStatus(status: HousingStatus): number {
   switch (status) {
-    case "tidak_layak":
+    case "uninhabitable":
       return 10;
-    case "menumpang":
+    case "staying_with_family":
       return 8;
-    case "kontrak":
+    case "rented":
       return 6;
-    case "milik_sendiri":
+    case "owned":
       return 2;
   }
 }
 
-function scoreKondisiKeluarga(kondisi: KondisiKeluarga): number {
-  switch (kondisi) {
-    case "yatim_piatu":
+function scoreFamilyCondition(condition: FamilyCondition): number {
+  switch (condition) {
+    case "orphan_both":
       return 10;
-    case "yatim":
-    case "piatu":
+    case "orphan_father":
+    case "orphan_mother":
       return 7;
-    case "lengkap":
+    case "complete":
       return 0;
   }
 }
 
 export function calculateInitialScore(input: ScoringInput): ScoringResult {
-  const safeTanggungan = Math.max(1, input.jumlahTanggungan);
-  const safePenghasilan = Math.max(0, input.penghasilanOrtu);
-  const penghasilanPerKapita = Math.round(safePenghasilan / safeTanggungan);
-  const hasFile = Boolean(input.sktmFileName && input.sktmFileName.trim().length > 0);
+  const safeDependents = Math.max(1, input.dependentsCount);
+  const safeIncome = Math.max(0, input.parentIncome);
+  const incomePerCapita = Math.round(safeIncome / safeDependents);
+  const hasFile = Boolean(
+    input.hardshipFileName && input.hardshipFileName.trim().length > 0
+  );
 
   const breakdown: ScoreBreakdown = {
-    penghasilanPerKapita: scorePenghasilanPerKapita(penghasilanPerKapita),
-    sktmDanKip: scoreSktmDanKip(input.punyaSktm, hasFile, input.punyaKip),
-    tanggungan: scoreTanggungan(safeTanggungan),
-    tempatTinggal: scoreTempatTinggal(input.statusTempatTinggal),
-    kondisiKeluarga: scoreKondisiKeluarga(input.kondisiKeluarga),
+    incomePerCapita: scoreIncomePerCapita(incomePerCapita),
+    hardshipAndAidCard: scoreHardshipAndAidCard(
+      input.hasHardshipLetter,
+      hasFile,
+      input.hasAidCard
+    ),
+    dependents: scoreDependents(safeDependents),
+    housingStatus: scoreHousingStatus(input.housingStatus),
+    familyCondition: scoreFamilyCondition(input.familyCondition),
   };
 
-  const skorTotal =
-    breakdown.penghasilanPerKapita +
-    breakdown.sktmDanKip +
-    breakdown.tanggungan +
-    breakdown.tempatTinggal +
-    breakdown.kondisiKeluarga;
+  const totalScore =
+    breakdown.incomePerCapita +
+    breakdown.hardshipAndAidCard +
+    breakdown.dependents +
+    breakdown.housingStatus +
+    breakdown.familyCondition;
 
-  const peringatan: string[] = [];
-  const anomaliDokumen = input.punyaSktm && !hasFile;
+  const warnings: string[] = [];
+  const documentAnomaly = input.hasHardshipLetter && !hasFile;
 
-  if (anomaliDokumen) {
-    peringatan.push("Mengaku memiliki SKTM namun berkas pendukung belum diunggah.");
+  if (documentAnomaly) {
+    warnings.push(
+      "Declared Financial Hardship Letter (SKTM), but supporting file has not been uploaded."
+    );
   }
-  if (safePenghasilan === 0) {
-    peringatan.push("Penghasilan orang tua tercatat Rp 0; perlu konfirmasi saat verifikasi.");
+  if (safeIncome === 0) {
+    warnings.push(
+      "Parent monthly income is recorded as IDR 0; requires confirmation during verification."
+    );
   }
-  if (!input.punyaSktm && !input.punyaKip && skorTotal >= SCORE_THRESHOLDS.REKOMENDASI_SURVEI) {
-    peringatan.push("Skor ekonomi tinggi tanpa lampiran SKTM/KIP.");
+  if (
+    !input.hasHardshipLetter &&
+    !input.hasAidCard &&
+    totalScore >= SCORE_THRESHOLDS.SURVEY_RECOMMENDATION
+  ) {
+    warnings.push(
+      "High financial need score without a Hardship Letter (SKTM) or Aid Card attachment."
+    );
   }
 
-  let rekomendasiSistem: RekomendasiSistem;
-  let alasanRingkas: string;
+  let systemRecommendation: SystemRecommendation;
+  let summaryReason: string;
 
-  if (anomaliDokumen && skorTotal >= SCORE_THRESHOLDS.PERLU_VERIFIKASI) {
-    rekomendasiSistem = "PERLU_VERIFIKASI";
-    alasanRingkas = "Skor memenuhi ambang batas, tetapi berkas SKTM belum lengkap.";
-  } else if (skorTotal >= SCORE_THRESHOLDS.REKOMENDASI_SURVEI) {
-    rekomendasiSistem = "DIREKOMENDASIKAN_SURVEI";
-    alasanRingkas = `Skor ${skorTotal}/100 memenuhi ambang minimal (>=${SCORE_THRESHOLDS.REKOMENDASI_SURVEI}) untuk lanjut survei rumah.`;
-  } else if (skorTotal >= SCORE_THRESHOLDS.PERLU_VERIFIKASI) {
-    rekomendasiSistem = "PERLU_VERIFIKASI";
-    alasanRingkas = `Skor ${skorTotal}/100 berada di rentang batas (${SCORE_THRESHOLDS.PERLU_VERIFIKASI}-${SCORE_THRESHOLDS.REKOMENDASI_SURVEI - 1}) dan perlu peninjauan asesor.`;
+  if (documentAnomaly && totalScore >= SCORE_THRESHOLDS.MANUAL_VERIFICATION) {
+    systemRecommendation = "NEEDS_VERIFICATION";
+    summaryReason =
+      "Score meets threshold, but the Financial Hardship Letter (SKTM) attachment is incomplete.";
+  } else if (totalScore >= SCORE_THRESHOLDS.SURVEY_RECOMMENDATION) {
+    systemRecommendation = "RECOMMENDED_FOR_SURVEY";
+    summaryReason = `Score ${totalScore}/100 meets the minimum threshold (>=${SCORE_THRESHOLDS.SURVEY_RECOMMENDATION}) to proceed to home survey.`;
+  } else if (totalScore >= SCORE_THRESHOLDS.MANUAL_VERIFICATION) {
+    systemRecommendation = "NEEDS_VERIFICATION";
+    summaryReason = `Score ${totalScore}/100 falls in the borderline range (${SCORE_THRESHOLDS.MANUAL_VERIFICATION}-${SCORE_THRESHOLDS.SURVEY_RECOMMENDATION - 1}) and requires assessor review.`;
   } else {
-    rekomendasiSistem = "TIDAK_MEMENUHI";
-    alasanRingkas = `Skor ${skorTotal}/100 di bawah ambang minimal (${SCORE_THRESHOLDS.PERLU_VERIFIKASI}).`;
+    systemRecommendation = "NOT_ELIGIBLE";
+    summaryReason = `Score ${totalScore}/100 is below the minimum threshold (${SCORE_THRESHOLDS.MANUAL_VERIFICATION}).`;
   }
 
   return {
-    skorTotal,
-    penghasilanPerKapita,
+    totalScore,
+    incomePerCapita,
     breakdown,
-    anomaliDokumen,
-    peringatan,
-    rekomendasiSistem,
-    alasanRingkas,
+    documentAnomaly,
+    warnings,
+    systemRecommendation,
+    summaryReason,
   };
 }

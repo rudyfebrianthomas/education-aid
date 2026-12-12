@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { inArray } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { applications, auditLogs, type NewApplicationRow } from "@/db/schema";
+import { buildNewApplicationRecord } from "@/lib/applications-service";
 import { mapCsvRowToApplicationInput, parseCsvText } from "@/lib/csv";
 import { calculateInitialScore } from "@/lib/scoring";
 import { applicationInputSchema } from "@/lib/validation";
@@ -14,7 +15,7 @@ export async function POST(request: NextRequest) {
 
     if (!csvText.trim()) {
       return NextResponse.json(
-        { error: "Konten CSV tidak boleh kosong." },
+        { error: "CSV content cannot be empty." },
         { status: 400 }
       );
     }
@@ -22,110 +23,88 @@ export async function POST(request: NextRequest) {
     const { rows } = parseCsvText(csvText);
     if (rows.length === 0) {
       return NextResponse.json(
-        { error: "Tidak ada baris data yang ditemukan pada CSV." },
+        { error: "No data rows found in the CSV file." },
         { status: 400 }
       );
     }
 
     if (rows.length > 500) {
       return NextResponse.json(
-        { error: "Maksimal 500 baris per sekali impor CSV." },
+        { error: "Maximum 500 rows per CSV import batch." },
         { status: 400 }
       );
     }
 
-    const validParsed: { rowNumber: number; data: ReturnType<typeof applicationInputSchema.parse> }[] = [];
-    const invalidRows: { rowNumber: number; nisn?: string; reason: string }[] = [];
-    const seenNisn = new Set<string>();
+    const validParsed: {
+      rowNumber: number;
+      data: ReturnType<typeof applicationInputSchema.parse>;
+    }[] = [];
+    const invalidRows: { rowNumber: number; studentId?: string; reason: string }[] =
+      [];
+    const seenIds = new Set<string>();
 
     rows.forEach((rawRow, index) => {
       const rowNumber = index + 2; // 1-indexed + header row
       const mapped = mapCsvRowToApplicationInput(rawRow);
       const parsed = applicationInputSchema.safeParse(mapped);
       if (!parsed.success) {
-        const firstIssue = parsed.error.issues[0]?.message ?? "Format data tidak valid";
+        const firstIssue = parsed.error.issues[0]?.message ?? "Invalid data format";
         invalidRows.push({
           rowNumber,
-          nisn: String(mapped.nisn ?? ""),
+          studentId: String(mapped.studentId ?? ""),
           reason: firstIssue,
         });
         return;
       }
 
-      if (seenNisn.has(parsed.data.nisn)) {
+      if (seenIds.has(parsed.data.studentId)) {
         invalidRows.push({
           rowNumber,
-          nisn: parsed.data.nisn,
-          reason: "NISN duplikat di dalam file CSV.",
+          studentId: parsed.data.studentId,
+          reason: "Duplicate Student ID (NISN) within the CSV file.",
         });
         return;
       }
 
-      seenNisn.add(parsed.data.nisn);
+      seenIds.add(parsed.data.studentId);
       validParsed.push({ rowNumber, data: parsed.data });
     });
 
-    const candidateNisns = validParsed.map((v) => v.data.nisn);
+    const candidateIds = validParsed.map((v) => v.data.studentId);
     const existingRows =
-      candidateNisns.length > 0
+      candidateIds.length > 0
         ? await db
-            .select({ nisn: applications.nisn })
+            .select({ studentId: applications.studentId })
             .from(applications)
-            .where(inArray(applications.nisn, candidateNisns))
+            .where(inArray(applications.studentId, candidateIds))
         : [];
-    const existingNisnSet = new Set(existingRows.map((r) => r.nisn));
+    const existingIdSet = new Set(existingRows.map((r) => r.studentId));
 
     const toInsert: NewApplicationRow[] = [];
-    const skippedDuplicates: { rowNumber: number; nisn: string }[] = [];
+    const skippedDuplicates: { rowNumber: number; studentId: string }[] = [];
     const now = new Date().toISOString();
 
     for (const entry of validParsed) {
-      if (existingNisnSet.has(entry.data.nisn)) {
+      if (existingIdSet.has(entry.data.studentId)) {
         skippedDuplicates.push({
           rowNumber: entry.rowNumber,
-          nisn: entry.data.nisn,
+          studentId: entry.data.studentId,
         });
         continue;
       }
 
       const input = entry.data;
       const score = calculateInitialScore({
-        penghasilanOrtu: input.penghasilanOrtu,
-        jumlahTanggungan: input.jumlahTanggungan,
-        statusTempatTinggal: input.statusTempatTinggal,
-        kondisiKeluarga: input.kondisiKeluarga,
-        punyaSktm: input.punyaSktm,
-        sktmFileName: input.sktmFileName,
-        punyaKip: input.punyaKip,
+        parentIncome: input.parentIncome,
+        dependentsCount: input.dependentsCount,
+        housingStatus: input.housingStatus,
+        familyCondition: input.familyCondition,
+        hasHardshipLetter: input.hasHardshipLetter,
+        hardshipFileName: input.hardshipFileName,
+        hasAidCard: input.hasAidCard,
       });
 
-      toInsert.push({
-        nisn: input.nisn,
-        nama: input.nama,
-        kelas: input.kelas,
-        alamat: input.alamat,
-        noHp: input.noHp,
-        penghasilanOrtu: input.penghasilanOrtu,
-        jumlahTanggungan: input.jumlahTanggungan,
-        penghasilanPerKapita: score.penghasilanPerKapita,
-        statusTempatTinggal: input.statusTempatTinggal,
-        kondisiKeluarga: input.kondisiKeluarga,
-        punyaSktm: input.punyaSktm,
-        sktmFileName: input.sktmFileName ?? null,
-        sktmFileSize: input.sktmFileSize ?? null,
-        punyaKip: input.punyaKip,
-        dokumenTerverifikasi: false,
-        skorTotal: score.skorTotal,
-        skorBreakdownJson: JSON.stringify(score.breakdown),
-        anomaliDokumen: score.anomaliDokumen,
-        peringatanJson: JSON.stringify(score.peringatan),
-        rekomendasiSistem: score.rekomendasiSistem,
-        statusAlur: "PENILAIAN_AWAL",
-        isOverride: false,
-        keputusanAkhir: "MENUNGGU",
-        createdAt: now,
-        updatedAt: now,
-      });
+      toInsert.push(buildNewApplicationRecord(input, score, now));
     }
 
     const insertedIds: number[] = [];
@@ -134,7 +113,7 @@ export async function POST(request: NextRequest) {
       const inserted = await db
         .insert(applications)
         .values(toInsert.slice(i, i + chunkSize))
-        .returning({ id: applications.id, skorTotal: applications.skorTotal });
+        .returning({ id: applications.id });
       for (const row of inserted) {
         insertedIds.push(row.id);
       }
@@ -145,8 +124,8 @@ export async function POST(request: NextRequest) {
         insertedIds.map((applicationId) => ({
           applicationId,
           actorRole: "OPERATOR",
-          action: "IMPOR_CSV",
-          detail: "Data diimpor melalui batch CSV dan dinilai otomatis oleh sistem.",
+          action: "CSV_IMPORT",
+          detail: "Imported via CSV batch and scored automatically by the system.",
           createdAt: now,
         }))
       );
@@ -161,7 +140,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("POST /api/applications/import error:", error);
     return NextResponse.json(
-      { error: "Gagal memproses impor CSV." },
+      { error: "Failed to process CSV import." },
       { status: 500 }
     );
   }

@@ -14,7 +14,10 @@ export async function PATCH(
     const numericId = Number(id);
 
     if (!Number.isInteger(numericId) || numericId <= 0) {
-      return NextResponse.json({ error: "ID pengajuan tidak valid." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid application ID." },
+        { status: 400 }
+      );
     }
 
     const body = await request.json();
@@ -22,7 +25,7 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error: "Data hasil survei tidak valid.",
+          error: "Invalid survey result data.",
           issues: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -37,19 +40,19 @@ export async function PATCH(
 
     if (!existing) {
       return NextResponse.json(
-        { error: "Pengajuan siswa tidak ditemukan." },
+        { error: "Student application not found." },
         { status: 404 }
       );
     }
 
     if (
-      existing.statusAlur !== "LANJUT_SURVEI" &&
-      existing.statusAlur !== "SELESAI_SURVEI"
+      existing.workflowStatus !== "PROCEED_TO_SURVEY" &&
+      existing.workflowStatus !== "SURVEY_COMPLETED"
     ) {
       return NextResponse.json(
         {
           error:
-            "Survei rumah hanya dapat diisi untuk siswa yang sudah berstatus Lanjut Survei.",
+            "Home survey results can only be recorded for students approved to Proceed to Home Survey.",
         },
         { status: 409 }
       );
@@ -61,13 +64,13 @@ export async function PATCH(
     const [updated] = await db
       .update(applications)
       .set({
-        statusAlur: "SELESAI_SURVEI",
+        workflowStatus: "SURVEY_COMPLETED",
         surveyor: input.surveyor,
-        skorSurvei: input.skorSurvei,
-        kondisiSesuai: input.kondisiSesuai,
-        catatanSurvei: input.catatanSurvei,
+        surveyScore: input.surveyScore,
+        conditionMatches: input.conditionMatches,
+        surveyNotes: input.surveyNotes,
         surveyedAt: now,
-        keputusanAkhir: input.keputusanAkhir,
+        finalDecision: input.finalDecision,
         updatedAt: now,
       })
       .where(eq(applications.id, numericId))
@@ -76,8 +79,8 @@ export async function PATCH(
     await db.insert(auditLogs).values({
       applicationId: numericId,
       actorRole: "SURVEYOR",
-      action: "HASIL_SURVEI",
-      detail: `${input.surveyor} mencatat skor survei ${input.skorSurvei}/5 (${input.kondisiSesuai ? "Sesuai" : "Tidak sesuai"}) dan keputusan ${input.keputusanAkhir}.`,
+      action: "SURVEY_RESULT",
+      detail: `${input.surveyor} recorded survey score ${input.surveyScore}/5 (${input.conditionMatches ? "Verified match" : "Mismatch"}) and decision ${input.finalDecision}.`,
       createdAt: now,
     });
 
@@ -85,7 +88,7 @@ export async function PATCH(
   } catch (error) {
     console.error("PATCH /api/applications/[id]/survey error:", error);
     return NextResponse.json(
-      { error: "Gagal menyimpan hasil survei rumah." },
+      { error: "Failed to save home survey results." },
       { status: 500 }
     );
   }

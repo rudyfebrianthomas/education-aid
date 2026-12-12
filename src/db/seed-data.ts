@@ -1,8 +1,8 @@
 import {
-  KELAS_OPTIONS,
-  KondisiKeluarga,
-  StatusAlur,
-  StatusTempatTinggal,
+  FamilyCondition,
+  GRADE_OPTIONS,
+  HousingStatus,
+  WorkflowStatus,
 } from "@/lib/constants";
 import { calculateInitialScore } from "@/lib/scoring";
 import type { NewApplicationRow } from "./schema";
@@ -19,33 +19,41 @@ function createRng(seed: number) {
 }
 
 const FIRST_NAMES = [
-  "Ahmad", "Aisyah", "Bagus", "Bintang", "Citra", "Dani", "Dewi", "Dimas",
-  "Eka", "Fajar", "Fitri", "Galih", "Hana", "Hendra", "Indah", "Iqbal",
-  "Kartika", "Lestari", "Maulana", "Melati", "Nadia", "Naufal", "Putri", "Rafi",
-  "Rahma", "Rangga", "Ratna", "Reza", "Rizky", "Salsabila", "Siti", "Tari",
-  "Wahyu", "Wulan", "Yusuf", "Zahra", "Arif", "Nisa", "Ilham", "Anisa",
+  "Alex", "Alyssa", "Benjamin", "Chloe", "Daniel", "Diana", "Ethan", "Emma",
+  "Felix", "Grace", "Hannah", "Henry", "Iris", "Isaac", "Julia", "Kevin",
+  "Liam", "Maya", "Nathan", "Nora", "Oliver", "Olivia", "Peter", "Rachel",
+  "Ryan", "Sarah", "Samuel", "Sophia", "Thomas", "Zoe", "Lucas", "Clara",
+  "Marcus", "Elena", "Adrian", "Lauren", "Julian", "Naomi", "Victor", "Claire",
 ];
 
 const LAST_NAMES = [
-  "Pratama", "Saputra", "Wijaya", "Kusuma", "Hidayat", "Ramadhan", "Nugroho",
-  "Santoso", "Lestari", "Puspita", "Permana", "Fauzi", "Rahman", "Setiawan",
-  "Utami", "Wulandari", "Maulida", "Suryanto", "Kurniawan", "Mulyani",
-  "Hartono", "Firmansyah", "Sari", "Hakim", "Anggraini", "Oktaviani",
+  "Anderson", "Brooks", "Carter", "Davis", "Edwards", "Foster", "Garcia",
+  "Harris", "Jenkins", "Kim", "Lewis", "Martin", "Nelson", "Olsen",
+  "Parker", "Quinn", "Roberts", "Scott", "Taylor", "Turner",
+  "Walker", "White", "Wilson", "Wright", "Young", "Adams",
 ];
 
 const STREETS = [
-  "Jl. Merdeka", "Jl. Diponegoro", "Jl. Ahmad Yani", "Jl. Sudirman",
-  "Jl. Melati", "Jl. Kenanga", "Jl. Flamboyan", "Jl. Kartini",
-  "Jl. Cempaka", "Jl. Pahlawan", "Gg. Mawar", "Gg. Anggrek",
+  "Oak Street", "Maple Avenue", "Cedar Lane", "Pine Road",
+  "Elm Street", "Willow Drive", "Birch Court", "Sunset Boulevard",
+  "Parkway Avenue", "River Road", "Meadow Lane", "Hillside Drive",
 ];
 
 const DISTRICTS = [
-  "Sukamaju", "Cempaka Putih", "Harapan Jaya", "Mekar Sari",
-  "Bojong Indah", "Tanjung Barat", "Kalibata", "Pondok Labu",
+  "Northside", "Westbrook", "Greenfield", "Oakwood",
+  "Riverview", "Sunnyvale", "Maplewood", "Eastgate",
 ];
 
-const ASSESSORS = ["Drs. Hendro Wibowo", "Siti Rahmawati, S.Pd", "Budi Santoso, M.Pd"];
-const SURVEYORS = ["Tim Survei A (Agus)", "Tim Survei B (Rina)", "Tim Survei C (Dedi)"];
+const ASSESSORS = [
+  "Dr. Hendra Brooks, M.Ed",
+  "Sarah Mitchell, B.Ed",
+  "Robert Carter, M.Pd",
+];
+const SURVEYORS = [
+  "Survey Team A (Alex)",
+  "Survey Team B (Rina)",
+  "Survey Team C (David)",
+];
 
 export function generateDummyApplications(count = 1050): NewApplicationRow[] {
   const rand = createRng(20261212);
@@ -55,77 +63,97 @@ export function generateDummyApplications(count = 1050): NewApplicationRow[] {
   for (let i = 0; i < count; i++) {
     const first = FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)];
     const last = LAST_NAMES[Math.floor(rand() * LAST_NAMES.length)];
-    const middle = rand() > 0.65 ? ` ${FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)]}` : "";
-    const nama = `${first}${middle} ${last}`;
-    const nisn = `008${String(1000000 + i).padStart(7, "0")}`;
-    const kelas = KELAS_OPTIONS[i % KELAS_OPTIONS.length];
+    const middle =
+      rand() > 0.65
+        ? ` ${FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)]}`
+        : "";
+    const fullName = `${first}${middle} ${last}`;
+    const studentId = `008${String(1000000 + i).padStart(7, "0")}`;
+    const grade = GRADE_OPTIONS[i % GRADE_OPTIONS.length];
     const street = STREETS[Math.floor(rand() * STREETS.length)];
     const district = DISTRICTS[Math.floor(rand() * DISTRICTS.length)];
-    const alamat = `${street} No. ${Math.floor(rand() * 140) + 1}, RT 0${Math.floor(rand() * 8) + 1}/RW 0${Math.floor(rand() * 6) + 1}, Kel. ${district}`;
-    const noHp = `08${String(1200000000 + Math.floor(rand() * 8799999999)).slice(0, 10)}`;
+    const address = `${Math.floor(rand() * 140) + 1} ${street}, Unit ${Math.floor(rand() * 8) + 1}, ${district}`;
+    const phoneNumber = `08${String(1200000000 + Math.floor(rand() * 8799999999)).slice(0, 10)}`;
 
     // Realistic socioeconomic distribution: ~35% low income, ~40% middle-low, ~25% higher
     const tier = rand();
-    let penghasilanOrtu: number;
+    let parentIncome: number;
     if (tier < 0.03) {
-      penghasilanOrtu = 0;
+      parentIncome = 0;
     } else if (tier < 0.38) {
-      penghasilanOrtu = (Math.floor(rand() * 12) + 4) * 100_000; // 400k - 1.5M
+      parentIncome = (Math.floor(rand() * 12) + 4) * 100_000; // 400k - 1.5M
     } else if (tier < 0.78) {
-      penghasilanOrtu = (Math.floor(rand() * 18) + 16) * 100_000; // 1.6M - 3.3M
+      parentIncome = (Math.floor(rand() * 18) + 16) * 100_000; // 1.6M - 3.3M
     } else {
-      penghasilanOrtu = (Math.floor(rand() * 35) + 35) * 100_000; // 3.5M - 6.9M
+      parentIncome = (Math.floor(rand() * 35) + 35) * 100_000; // 3.5M - 6.9M
     }
 
-    const jumlahTanggungan = Math.floor(rand() * 6) + 1;
+    const dependentsCount = Math.floor(rand() * 6) + 1;
 
     const houseRoll = rand();
-    let statusTempatTinggal: StatusTempatTinggal;
-    if (penghasilanOrtu <= 1_500_000) {
-      statusTempatTinggal =
-        houseRoll < 0.25 ? "tidak_layak" : houseRoll < 0.55 ? "menumpang" : houseRoll < 0.85 ? "kontrak" : "milik_sendiri";
+    let housingStatus: HousingStatus;
+    if (parentIncome <= 1_500_000) {
+      housingStatus =
+        houseRoll < 0.25
+          ? "uninhabitable"
+          : houseRoll < 0.55
+            ? "staying_with_family"
+            : houseRoll < 0.85
+              ? "rented"
+              : "owned";
     } else {
-      statusTempatTinggal =
-        houseRoll < 0.05 ? "tidak_layak" : houseRoll < 0.15 ? "menumpang" : houseRoll < 0.45 ? "kontrak" : "milik_sendiri";
+      housingStatus =
+        houseRoll < 0.05
+          ? "uninhabitable"
+          : houseRoll < 0.15
+            ? "staying_with_family"
+            : houseRoll < 0.45
+              ? "rented"
+              : "owned";
     }
 
     const famRoll = rand();
-    let kondisiKeluarga: KondisiKeluarga = "lengkap";
-    if (famRoll < 0.04) kondisiKeluarga = "yatim_piatu";
-    else if (famRoll < 0.14) kondisiKeluarga = "yatim";
-    else if (famRoll < 0.20) kondisiKeluarga = "piatu";
+    let familyCondition: FamilyCondition = "complete";
+    if (famRoll < 0.04) familyCondition = "orphan_both";
+    else if (famRoll < 0.14) familyCondition = "orphan_father";
+    else if (famRoll < 0.2) familyCondition = "orphan_mother";
 
-    const punyaSktm = penghasilanOrtu <= 2_200_000 ? rand() < 0.78 : rand() < 0.18;
+    const hasHardshipLetter =
+      parentIncome <= 2_200_000 ? rand() < 0.78 : rand() < 0.18;
     // Intentionally leave ~10% of SKTM claims without uploaded file to demonstrate anomaly flagging
-    const missingSktmFile = punyaSktm && rand() < 0.10;
-    const sktmFileName = punyaSktm && !missingSktmFile ? `SKTM_${nisn}.pdf` : null;
-    const sktmFileSize = sktmFileName ? Math.floor(rand() * 450_000) + 120_000 : null;
-    const punyaKip = penghasilanOrtu <= 1_800_000 ? rand() < 0.55 : rand() < 0.08;
+    const missingHardshipFile = hasHardshipLetter && rand() < 0.1;
+    const hardshipFileName =
+      hasHardshipLetter && !missingHardshipFile ? `SKTM_${studentId}.pdf` : null;
+    const hardshipFileSize = hardshipFileName
+      ? Math.floor(rand() * 450_000) + 120_000
+      : null;
+    const hasAidCard =
+      parentIncome <= 1_800_000 ? rand() < 0.55 : rand() < 0.08;
 
     const score = calculateInitialScore({
-      penghasilanOrtu,
-      jumlahTanggungan,
-      statusTempatTinggal,
-      kondisiKeluarga,
-      punyaSktm,
-      sktmFileName,
-      punyaKip,
+      parentIncome,
+      dependentsCount,
+      housingStatus,
+      familyCondition,
+      hasHardshipLetter,
+      hardshipFileName,
+      hasAidCard,
     });
 
     const createdAt = new Date(baseDate + i * 18 * 60 * 1000).toISOString();
     let updatedAt = createdAt;
-    let statusAlur: StatusAlur = "PENILAIAN_AWAL";
-    let dokumenTerverifikasi = Boolean(sktmFileName && rand() < 0.45);
-    let catatanAsesor: string | null = null;
+    let workflowStatus: WorkflowStatus = "INITIAL_ASSESSMENT";
+    let documentsVerified = Boolean(hardshipFileName && rand() < 0.45);
+    let assessorNotes: string | null = null;
     let reviewedBy: string | null = null;
     let reviewedAt: string | null = null;
     let isOverride = false;
     let surveyor: string | null = null;
-    let skorSurvei: number | null = null;
-    let kondisiSesuai: boolean | null = null;
-    let catatanSurvei: string | null = null;
+    let surveyScore: number | null = null;
+    let conditionMatches: boolean | null = null;
+    let surveyNotes: string | null = null;
     let surveyedAt: string | null = null;
-    let keputusanAkhir: "MENUNGGU" | "LAYAK_BANTUAN" | "DITOLAK" = "MENUNGGU";
+    let finalDecision: "PENDING" | "ELIGIBLE" | "NOT_ELIGIBLE" = "PENDING";
 
     // Pre-process first ~160 students so all workflow stages have realistic demo entries
     if (i < 160) {
@@ -133,70 +161,76 @@ export function generateDummyApplications(count = 1050): NewApplicationRow[] {
       reviewedBy = assessor;
       reviewedAt = new Date(baseDate + (i + 30) * 20 * 60 * 1000).toISOString();
       updatedAt = reviewedAt;
-      dokumenTerverifikasi = !score.anomaliDokumen;
+      documentsVerified = !score.documentAnomaly;
 
-      if (score.rekomendasiSistem === "DIREKOMENDASIKAN_SURVEI") {
-        statusAlur = "LANJUT_SURVEI";
-        catatanAsesor = "Memenuhi kriteria awal, dijadwalkan untuk survei rumah.";
+      if (score.systemRecommendation === "RECOMMENDED_FOR_SURVEY") {
+        workflowStatus = "PROCEED_TO_SURVEY";
+        assessorNotes =
+          "Meets initial eligibility criteria; scheduled for home survey.";
 
         // Complete survey for first 70 eligible entries
         if (i < 70) {
-          statusAlur = "SELESAI_SURVEI";
+          workflowStatus = "SURVEY_COMPLETED";
           surveyor = SURVEYORS[i % SURVEYORS.length];
-          surveyedAt = new Date(baseDate + (i + 90) * 25 * 60 * 1000).toISOString();
+          surveyedAt = new Date(
+            baseDate + (i + 90) * 25 * 60 * 1000
+          ).toISOString();
           updatedAt = surveyedAt;
           const validCondition = rand() < 0.85;
-          kondisiSesuai = validCondition;
-          skorSurvei = validCondition ? Math.floor(rand() * 2) + 4 : Math.floor(rand() * 2) + 1;
-          keputusanAkhir = validCondition ? "LAYAK_BANTUAN" : "DITOLAK";
-          catatanSurvei = validCondition
-            ? "Kondisi tempat tinggal dan tanggungan sesuai dengan berkas pengajuan."
-            : "Kondisi ekonomi aktual di lapangan lebih mampu dari data pengajuan.";
+          conditionMatches = validCondition;
+          surveyScore = validCondition
+            ? Math.floor(rand() * 2) + 4
+            : Math.floor(rand() * 2) + 1;
+          finalDecision = validCondition ? "ELIGIBLE" : "NOT_ELIGIBLE";
+          surveyNotes = validCondition
+            ? "Observed housing conditions and dependents match the submitted documents."
+            : "Observed household economic condition is better than stated in the application.";
         }
-      } else if (score.rekomendasiSistem === "TIDAK_MEMENUHI") {
-        statusAlur = "DITOLAK_AWAL";
-        keputusanAkhir = "DITOLAK";
-        catatanAsesor = "Tidak memenuhi skor minimum tahap awal.";
+      } else if (score.systemRecommendation === "NOT_ELIGIBLE") {
+        workflowStatus = "REJECTED_INITIAL";
+        finalDecision = "NOT_ELIGIBLE";
+        assessorNotes = "Did not meet minimum initial assessment score.";
       } else if (i % 7 === 0) {
         // Demonstrate assessor override with audit reason
         isOverride = true;
-        statusAlur = "LANJUT_SURVEI";
-        catatanAsesor = "Override asesor: wali kelas mengonfirmasi kondisi keluarga mendesak.";
+        workflowStatus = "PROCEED_TO_SURVEY";
+        assessorNotes =
+          "Assessor override: homeroom teacher confirmed urgent family hardship.";
       }
     }
 
     rows.push({
-      nisn,
-      nama,
-      kelas,
-      alamat,
-      noHp,
-      penghasilanOrtu,
-      jumlahTanggungan,
-      penghasilanPerKapita: score.penghasilanPerKapita,
-      statusTempatTinggal,
-      kondisiKeluarga,
-      punyaSktm,
-      sktmFileName,
-      sktmFileSize,
-      punyaKip,
-      dokumenTerverifikasi,
-      skorTotal: score.skorTotal,
-      skorBreakdownJson: JSON.stringify(score.breakdown),
-      anomaliDokumen: score.anomaliDokumen,
-      peringatanJson: JSON.stringify(score.peringatan),
-      rekomendasiSistem: score.rekomendasiSistem,
-      statusAlur,
+      studentId,
+      fullName,
+      grade,
+      address,
+      phoneNumber,
+      parentIncome,
+      dependentsCount,
+      incomePerCapita: score.incomePerCapita,
+      housingStatus,
+      familyCondition,
+      hasHardshipLetter,
+      hardshipFileName,
+      hardshipFileSize,
+      hasAidCard,
+      documentsVerified,
+      totalScore: score.totalScore,
+      scoreBreakdownJson: JSON.stringify(score.breakdown),
+      documentAnomaly: score.documentAnomaly,
+      warningsJson: JSON.stringify(score.warnings),
+      systemRecommendation: score.systemRecommendation,
+      workflowStatus,
       isOverride,
-      catatanAsesor,
+      assessorNotes,
       reviewedBy,
       reviewedAt,
       surveyor,
-      skorSurvei,
-      kondisiSesuai,
-      catatanSurvei,
+      surveyScore,
+      conditionMatches,
+      surveyNotes,
       surveyedAt,
-      keputusanAkhir,
+      finalDecision,
       createdAt,
       updatedAt,
     });

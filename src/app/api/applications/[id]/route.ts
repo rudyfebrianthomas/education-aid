@@ -10,13 +10,16 @@ export async function GET(
     const numericId = Number(id);
 
     if (!Number.isInteger(numericId) || numericId <= 0) {
-      return NextResponse.json({ error: "ID pengajuan tidak valid." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid application ID." },
+        { status: 400 }
+      );
     }
 
     const detail = await getApplicationDetail(numericId);
     if (!detail) {
       return NextResponse.json(
-        { error: "Data pengajuan tidak ditemukan." },
+        { error: "Application not found." },
         { status: 404 }
       );
     }
@@ -25,7 +28,7 @@ export async function GET(
   } catch (error) {
     console.error("GET /api/applications/[id] error:", error);
     return NextResponse.json(
-      { error: "Gagal mengambil detail pengajuan." },
+      { error: "Failed to load application details." },
       { status: 500 }
     );
   }

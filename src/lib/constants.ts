@@ -1,81 +1,109 @@
-export const STATUS_TEMPAT_TINGGAL = [
-  { value: "tidak_layak", label: "Tidak Layak Huni / Darurat" },
-  { value: "menumpang", label: "Menumpang Keluarga" },
-  { value: "kontrak", label: "Kontrak / Sewa" },
-  { value: "milik_sendiri", label: "Milik Sendiri" },
+export const HOUSING_STATUS = [
+  { value: "uninhabitable", label: "Uninhabitable / Emergency" },
+  { value: "staying_with_family", label: "Staying with Relatives" },
+  { value: "rented", label: "Rented / Leased" },
+  { value: "owned", label: "Self-Owned" },
 ] as const;
 
-export const KONDISI_KELUARGA = [
-  { value: "yatim_piatu", label: "Yatim Piatu" },
-  { value: "yatim", label: "Yatim" },
-  { value: "piatu", label: "Piatu" },
-  { value: "lengkap", label: "Orang Tua Lengkap" },
+export const FAMILY_CONDITION = [
+  { value: "orphan_both", label: "Both Parents Deceased" },
+  { value: "orphan_father", label: "Father Deceased" },
+  { value: "orphan_mother", label: "Mother Deceased" },
+  { value: "complete", label: "Both Parents Living" },
 ] as const;
 
-export type StatusTempatTinggal = (typeof STATUS_TEMPAT_TINGGAL)[number]["value"];
-export type KondisiKeluarga = (typeof KONDISI_KELUARGA)[number]["value"];
+export type HousingStatus = (typeof HOUSING_STATUS)[number]["value"];
+export type FamilyCondition = (typeof FAMILY_CONDITION)[number]["value"];
 
-export type RekomendasiSistem =
-  | "DIREKOMENDASIKAN_SURVEI"
-  | "PERLU_VERIFIKASI"
-  | "TIDAK_MEMENUHI";
+export type SystemRecommendation =
+  | "RECOMMENDED_FOR_SURVEY"
+  | "NEEDS_VERIFICATION"
+  | "NOT_ELIGIBLE";
 
-export type StatusAlur =
-  | "PENILAIAN_AWAL"
-  | "LANJUT_SURVEI"
-  | "SELESAI_SURVEI"
-  | "DITOLAK_AWAL";
+export type WorkflowStatus =
+  | "INITIAL_ASSESSMENT"
+  | "PROCEED_TO_SURVEY"
+  | "SURVEY_COMPLETED"
+  | "REJECTED_INITIAL";
 
-export type KeputusanAkhir = "MENUNGGU" | "LAYAK_BANTUAN" | "DITOLAK";
+export type FinalDecision = "PENDING" | "ELIGIBLE" | "NOT_ELIGIBLE";
 
-export type UserRole = "ADMIN" | "SISWA" | "OPERATOR" | "ASESOR";
+export type UserRole = "ADMIN" | "STUDENT" | "OPERATOR" | "ASSESSOR";
 
 export const SCORING_WEIGHTS = {
-  penghasilanPerKapita: 40,
-  sktmDanKip: 25,
-  tanggungan: 15,
-  tempatTinggal: 10,
-  kondisiKeluarga: 10,
+  incomePerCapita: 40,
+  hardshipAndAidCard: 25,
+  dependents: 15,
+  housingStatus: 10,
+  familyCondition: 10,
 } as const;
 
-export const SCORE_THRESHOLDS = {
-  REKOMENDASI_SURVEI: 70,
-  PERLU_VERIFIKASI: 50,
-} as const;
-
-export const KELAS_OPTIONS = [
-  "X-1",
-  "X-2",
-  "X-3",
-  "X-4",
-  "X-5",
-  "X-6",
-  "XI-IPA-1",
-  "XI-IPA-2",
-  "XI-IPS-1",
-  "XI-IPS-2",
-  "XI-IPS-3",
-  "XII-IPA-1",
-  "XII-IPA-2",
-  "XII-IPS-1",
-  "XII-IPS-2",
+export const SCORING_CRITERIA_META = [
+  {
+    key: "incomePerCapita",
+    label: "Income per Capita",
+    max: SCORING_WEIGHTS.incomePerCapita,
+  },
+  {
+    key: "hardshipAndAidCard",
+    label: "Hardship Letter & Aid Card",
+    max: SCORING_WEIGHTS.hardshipAndAidCard,
+  },
+  {
+    key: "dependents",
+    label: "Family Dependents",
+    max: SCORING_WEIGHTS.dependents,
+  },
+  {
+    key: "housingStatus",
+    label: "Housing Status",
+    max: SCORING_WEIGHTS.housingStatus,
+  },
+  {
+    key: "familyCondition",
+    label: "Family Condition",
+    max: SCORING_WEIGHTS.familyCondition,
+  },
 ] as const;
 
-export const REKOMENDASI_LABELS: Record<RekomendasiSistem, string> = {
-  DIREKOMENDASIKAN_SURVEI: "Direkomendasikan Survei",
-  PERLU_VERIFIKASI: "Perlu Verifikasi Manual",
-  TIDAK_MEMENUHI: "Tidak Memenuhi Kriteria",
+export const SCORE_THRESHOLDS = {
+  SURVEY_RECOMMENDATION: 70,
+  MANUAL_VERIFICATION: 50,
+} as const;
+
+export const GRADE_OPTIONS = [
+  "10-A",
+  "10-B",
+  "10-C",
+  "10-D",
+  "10-E",
+  "10-F",
+  "11-SCI-1",
+  "11-SCI-2",
+  "11-SOC-1",
+  "11-SOC-2",
+  "11-SOC-3",
+  "12-SCI-1",
+  "12-SCI-2",
+  "12-SOC-1",
+  "12-SOC-2",
+] as const;
+
+export const RECOMMENDATION_LABELS: Record<SystemRecommendation, string> = {
+  RECOMMENDED_FOR_SURVEY: "Recommended for Survey",
+  NEEDS_VERIFICATION: "Needs Manual Verification",
+  NOT_ELIGIBLE: "Not Eligible",
 };
 
-export const STATUS_ALUR_LABELS: Record<StatusAlur, string> = {
-  PENILAIAN_AWAL: "Penilaian Awal",
-  LANJUT_SURVEI: "Lanjut Survei Rumah",
-  SELESAI_SURVEI: "Selesai Survei",
-  DITOLAK_AWAL: "Tidak Lolos Tahap Awal",
+export const WORKFLOW_STATUS_LABELS: Record<WorkflowStatus, string> = {
+  INITIAL_ASSESSMENT: "Initial Assessment",
+  PROCEED_TO_SURVEY: "Proceed to Home Survey",
+  SURVEY_COMPLETED: "Survey Completed",
+  REJECTED_INITIAL: "Rejected at Initial Stage",
 };
 
-export const KEPUTUSAN_AKHIR_LABELS: Record<KeputusanAkhir, string> = {
-  MENUNGGU: "Menunggu Keputusan",
-  LAYAK_BANTUAN: "Layak Bantuan",
-  DITOLAK: "Tidak Layak",
+export const FINAL_DECISION_LABELS: Record<FinalDecision, string> = {
+  PENDING: "Pending Decision",
+  ELIGIBLE: "Eligible for Aid",
+  NOT_ELIGIBLE: "Not Eligible",
 };

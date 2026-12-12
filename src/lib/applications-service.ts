@@ -1,58 +1,96 @@
 import { and, asc, count, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
-import { applications, auditLogs } from "@/db/schema";
+import { applications, auditLogs, type NewApplicationRow } from "@/db/schema";
+import type { ScoringResult } from "./scoring";
+import type { ApplicationInput } from "./validation";
 
 export interface ApplicationListParams {
   page?: number;
   pageSize?: number;
   q?: string;
-  statusAlur?: string;
-  rekomendasi?: string;
-  keputusanAkhir?: string;
-  anomaliOnly?: boolean;
-  sortBy?: "skorTotal" | "createdAt" | "penghasilanPerKapita" | "nama";
+  workflowStatus?: string;
+  recommendation?: string;
+  finalDecision?: string;
+  anomalyOnly?: boolean;
+  sortBy?: "totalScore" | "createdAt" | "incomePerCapita" | "fullName";
   sortDir?: "asc" | "desc";
 }
 
 export interface DashboardStats {
-  totalPengajuan: number;
-  direkomendasikanSurvei: number;
-  perluVerifikasi: number;
-  tidakMemenuhi: number;
-  lanjutSurvei: number;
-  selesaiSurvei: number;
-  layakBantuan: number;
-  anomaliDokumen: number;
-  rataRataSkor: number;
+  totalApplications: number;
+  recommendedForSurvey: number;
+  needsVerification: number;
+  notEligibleInitial: number;
+  proceedToSurvey: number;
+  surveyCompleted: number;
+  eligibleFinal: number;
+  documentAnomalies: number;
+  averageScore: number;
 }
 
-export function buildApplicationFilters(params: ApplicationListParams): SQL | undefined {
+export function buildNewApplicationRecord(
+  input: ApplicationInput,
+  score: ScoringResult,
+  now: string
+): NewApplicationRow {
+  return {
+    studentId: input.studentId,
+    fullName: input.fullName,
+    grade: input.grade,
+    address: input.address,
+    phoneNumber: input.phoneNumber,
+    parentIncome: input.parentIncome,
+    dependentsCount: input.dependentsCount,
+    incomePerCapita: score.incomePerCapita,
+    housingStatus: input.housingStatus,
+    familyCondition: input.familyCondition,
+    hasHardshipLetter: input.hasHardshipLetter,
+    hardshipFileName: input.hardshipFileName ?? null,
+    hardshipFileSize: input.hardshipFileSize ?? null,
+    hasAidCard: input.hasAidCard,
+    documentsVerified: false,
+    totalScore: score.totalScore,
+    scoreBreakdownJson: JSON.stringify(score.breakdown),
+    documentAnomaly: score.documentAnomaly,
+    warningsJson: JSON.stringify(score.warnings),
+    systemRecommendation: score.systemRecommendation,
+    workflowStatus: "INITIAL_ASSESSMENT",
+    isOverride: false,
+    finalDecision: "PENDING",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function buildApplicationFilters(
+  params: ApplicationListParams
+): SQL | undefined {
   const conditions: SQL[] = [];
 
   if (params.q && params.q.trim().length > 0) {
     const keyword = `%${params.q.trim()}%`;
     const searchCond = or(
-      like(applications.nisn, keyword),
-      like(applications.nama, keyword),
-      like(applications.kelas, keyword)
+      like(applications.studentId, keyword),
+      like(applications.fullName, keyword),
+      like(applications.grade, keyword)
     );
     if (searchCond) conditions.push(searchCond);
   }
 
-  if (params.statusAlur && params.statusAlur !== "ALL") {
-    conditions.push(eq(applications.statusAlur, params.statusAlur));
+  if (params.workflowStatus && params.workflowStatus !== "ALL") {
+    conditions.push(eq(applications.workflowStatus, params.workflowStatus));
   }
 
-  if (params.rekomendasi && params.rekomendasi !== "ALL") {
-    conditions.push(eq(applications.rekomendasiSistem, params.rekomendasi));
+  if (params.recommendation && params.recommendation !== "ALL") {
+    conditions.push(eq(applications.systemRecommendation, params.recommendation));
   }
 
-  if (params.keputusanAkhir && params.keputusanAkhir !== "ALL") {
-    conditions.push(eq(applications.keputusanAkhir, params.keputusanAkhir));
+  if (params.finalDecision && params.finalDecision !== "ALL") {
+    conditions.push(eq(applications.finalDecision, params.finalDecision));
   }
 
-  if (params.anomaliOnly) {
-    conditions.push(eq(applications.anomaliDokumen, true));
+  if (params.anomalyOnly) {
+    conditions.push(eq(applications.documentAnomaly, true));
   }
 
   return conditions.length > 0 ? and(...conditions) : undefined;
@@ -63,28 +101,28 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
   const [row] = await db
     .select({
-      totalPengajuan: count(),
-      direkomendasikanSurvei: sql<number>`COALESCE(SUM(CASE WHEN ${applications.rekomendasiSistem} = 'DIREKOMENDASIKAN_SURVEI' THEN 1 ELSE 0 END), 0)`,
-      perluVerifikasi: sql<number>`COALESCE(SUM(CASE WHEN ${applications.rekomendasiSistem} = 'PERLU_VERIFIKASI' THEN 1 ELSE 0 END), 0)`,
-      tidakMemenuhi: sql<number>`COALESCE(SUM(CASE WHEN ${applications.rekomendasiSistem} = 'TIDAK_MEMENUHI' THEN 1 ELSE 0 END), 0)`,
-      lanjutSurvei: sql<number>`COALESCE(SUM(CASE WHEN ${applications.statusAlur} = 'LANJUT_SURVEI' THEN 1 ELSE 0 END), 0)`,
-      selesaiSurvei: sql<number>`COALESCE(SUM(CASE WHEN ${applications.statusAlur} = 'SELESAI_SURVEI' THEN 1 ELSE 0 END), 0)`,
-      layakBantuan: sql<number>`COALESCE(SUM(CASE WHEN ${applications.keputusanAkhir} = 'LAYAK_BANTUAN' THEN 1 ELSE 0 END), 0)`,
-      anomaliDokumen: sql<number>`COALESCE(SUM(CASE WHEN ${applications.anomaliDokumen} = 1 THEN 1 ELSE 0 END), 0)`,
-      rataRataSkor: sql<number>`COALESCE(ROUND(AVG(${applications.skorTotal}), 1), 0)`,
+      totalApplications: count(),
+      recommendedForSurvey: sql<number>`COALESCE(SUM(CASE WHEN ${applications.systemRecommendation} = 'RECOMMENDED_FOR_SURVEY' THEN 1 ELSE 0 END), 0)`,
+      needsVerification: sql<number>`COALESCE(SUM(CASE WHEN ${applications.systemRecommendation} = 'NEEDS_VERIFICATION' THEN 1 ELSE 0 END), 0)`,
+      notEligibleInitial: sql<number>`COALESCE(SUM(CASE WHEN ${applications.systemRecommendation} = 'NOT_ELIGIBLE' THEN 1 ELSE 0 END), 0)`,
+      proceedToSurvey: sql<number>`COALESCE(SUM(CASE WHEN ${applications.workflowStatus} = 'PROCEED_TO_SURVEY' THEN 1 ELSE 0 END), 0)`,
+      surveyCompleted: sql<number>`COALESCE(SUM(CASE WHEN ${applications.workflowStatus} = 'SURVEY_COMPLETED' THEN 1 ELSE 0 END), 0)`,
+      eligibleFinal: sql<number>`COALESCE(SUM(CASE WHEN ${applications.finalDecision} = 'ELIGIBLE' THEN 1 ELSE 0 END), 0)`,
+      documentAnomalies: sql<number>`COALESCE(SUM(CASE WHEN ${applications.documentAnomaly} = 1 THEN 1 ELSE 0 END), 0)`,
+      averageScore: sql<number>`COALESCE(ROUND(AVG(${applications.totalScore}), 1), 0)`,
     })
     .from(applications);
 
   return {
-    totalPengajuan: Number(row?.totalPengajuan ?? 0),
-    direkomendasikanSurvei: Number(row?.direkomendasikanSurvei ?? 0),
-    perluVerifikasi: Number(row?.perluVerifikasi ?? 0),
-    tidakMemenuhi: Number(row?.tidakMemenuhi ?? 0),
-    lanjutSurvei: Number(row?.lanjutSurvei ?? 0),
-    selesaiSurvei: Number(row?.selesaiSurvei ?? 0),
-    layakBantuan: Number(row?.layakBantuan ?? 0),
-    anomaliDokumen: Number(row?.anomaliDokumen ?? 0),
-    rataRataSkor: Number(row?.rataRataSkor ?? 0),
+    totalApplications: Number(row?.totalApplications ?? 0),
+    recommendedForSurvey: Number(row?.recommendedForSurvey ?? 0),
+    needsVerification: Number(row?.needsVerification ?? 0),
+    notEligibleInitial: Number(row?.notEligibleInitial ?? 0),
+    proceedToSurvey: Number(row?.proceedToSurvey ?? 0),
+    surveyCompleted: Number(row?.surveyCompleted ?? 0),
+    eligibleFinal: Number(row?.eligibleFinal ?? 0),
+    documentAnomalies: Number(row?.documentAnomalies ?? 0),
+    averageScore: Number(row?.averageScore ?? 0),
   };
 }
 
@@ -99,12 +137,12 @@ export async function listApplications(params: ApplicationListParams) {
     switch (params.sortBy) {
       case "createdAt":
         return applications.createdAt;
-      case "penghasilanPerKapita":
-        return applications.penghasilanPerKapita;
-      case "nama":
-        return applications.nama;
+      case "incomePerCapita":
+        return applications.incomePerCapita;
+      case "fullName":
+        return applications.fullName;
       default:
-        return applications.skorTotal;
+        return applications.totalScore;
     }
   })();
 

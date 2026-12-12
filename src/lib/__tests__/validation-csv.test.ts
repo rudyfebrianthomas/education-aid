@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { escapeCsvCell, mapCsvRowToApplicationInput, parseCsvText } from "../csv";
+import {
+  escapeCsvCell,
+  mapCsvRowToApplicationInput,
+  parseCsvText,
+} from "../csv";
 import { applicationInputSchema, assessorReviewSchema } from "../validation";
 
-describe("CSV parser dan mapper", () => {
-  it("mem-parsing CSV dengan tanda kutip dan koma di dalam alamat", () => {
+describe("CSV parser and mapper", () => {
+  it("parses CSV with quoted fields containing commas", () => {
     const csv = [
-      "nisn,nama,kelas,alamat,no_hp,penghasilan_ortu,jumlah_tanggungan,status_tempat_tinggal,kondisi_keluarga,punya_sktm,sktm_file_name,punya_kip",
-      '0091000001,Nadia Kusuma,X-2,"Jl. Melati No. 12, Sukamaju",081230001001,750000,5,tidak_layak,yatim,ya,SKTM_0091000001.pdf,ya',
+      "student_id,full_name,grade,address,phone_number,parent_income,dependents_count,housing_status,family_condition,has_hardship_letter,hardship_file_name,has_aid_card",
+      '0091000001,Nadia Brooks,10-B,"12 Oak Street, Northside",081230001001,750000,5,uninhabitable,orphan_father,yes,SKTM_0091000001.pdf,yes',
     ].join("\n");
 
     const parsed = parseCsvText(csv);
@@ -16,16 +20,16 @@ describe("CSV parser dan mapper", () => {
     const validated = applicationInputSchema.safeParse(mapped);
     expect(validated.success).toBe(true);
     if (validated.success) {
-      expect(validated.data.alamat).toBe("Jl. Melati No. 12, Sukamaju");
-      expect(validated.data.punyaSktm).toBe(true);
-      expect(validated.data.penghasilanOrtu).toBe(750_000);
+      expect(validated.data.address).toBe("12 Oak Street, Northside");
+      expect(validated.data.hasHardshipLetter).toBe(true);
+      expect(validated.data.parentIncome).toBe(750_000);
     }
   });
 
-  it("mendukung pemisah titik koma (;) dari ekspor Excel Indonesia", () => {
+  it("supports semicolon (;) delimiters from regional Excel exports", () => {
     const csv = [
-      "nisn;nama;kelas;alamat;no_hp;penghasilan_ortu;jumlah_tanggungan;status_tempat_tinggal;kondisi_keluarga;punya_sktm;sktm_file_name;punya_kip",
-      "0091000002;Rafi Hidayat;XI-IPA-1;Jl. Diponegoro No. 5;081230001002;1500000;3;kontrak;lengkap;tidak;;ya",
+      "student_id;full_name;grade;address;phone_number;parent_income;dependents_count;housing_status;family_condition;has_hardship_letter;hardship_file_name;has_aid_card",
+      "0091000002;Ryan Carter;11-SCI-1;45 Maple Avenue;081230001002;1500000;3;rented;complete;no;;yes",
     ].join("\n");
 
     const parsed = parseCsvText(csv);
@@ -36,45 +40,47 @@ describe("CSV parser dan mapper", () => {
     expect(validated.success).toBe(true);
   });
 
-  it("meng-escape sel CSV yang mengandung koma atau tanda kutip", () => {
-    expect(escapeCsvCell('Jl. Mawar, "Blok A"')).toBe('"Jl. Mawar, ""Blok A"""');
+  it("escapes CSV cells containing commas or double quotes", () => {
+    expect(escapeCsvCell('12 Oak Street, "Unit A"')).toBe(
+      '"12 Oak Street, ""Unit A"""'
+    );
   });
 });
 
-describe("Validasi schema", () => {
-  it("menolak NISN selain 10 digit angka", () => {
+describe("Schema validation", () => {
+  it("rejects student IDs that are not 10 digits", () => {
     const res = applicationInputSchema.safeParse({
-      nisn: "12345",
-      nama: "Budi",
-      kelas: "X-1",
-      alamat: "Jl. Merdeka No. 1",
-      noHp: "081234567890",
-      penghasilanOrtu: 1_000_000,
-      jumlahTanggungan: 3,
-      statusTempatTinggal: "kontrak",
-      kondisiKeluarga: "lengkap",
-      punyaSktm: false,
-      punyaKip: false,
+      studentId: "12345",
+      fullName: "Alex Mercer",
+      grade: "10-A",
+      address: "10 Oak Street",
+      phoneNumber: "081234567890",
+      parentIncome: 1_000_000,
+      dependentsCount: 3,
+      housingStatus: "rented",
+      familyCondition: "complete",
+      hasHardshipLetter: false,
+      hasAidCard: false,
     });
 
     expect(res.success).toBe(false);
   });
 
-  it("mewajibkan alasan minimal 5 karakter saat asesor melakukan override", () => {
+  it("requires at least 5 characters in assessorNotes when overriding", () => {
     const invalidOverride = assessorReviewSchema.safeParse({
-      action: "LANJUT_SURVEI",
-      dokumenTerverifikasi: true,
-      catatanAsesor: "",
-      reviewedBy: "Asesor 1",
+      action: "PROCEED_TO_SURVEY",
+      documentsVerified: true,
+      assessorNotes: "",
+      reviewedBy: "Assessor 1",
       isOverride: true,
     });
     expect(invalidOverride.success).toBe(false);
 
     const validOverride = assessorReviewSchema.safeParse({
-      action: "LANJUT_SURVEI",
-      dokumenTerverifikasi: true,
-      catatanAsesor: "Kondisi keluarga mendesak sesuai laporan wali kelas.",
-      reviewedBy: "Asesor 1",
+      action: "PROCEED_TO_SURVEY",
+      documentsVerified: true,
+      assessorNotes: "Homeroom teacher confirmed urgent household hardship.",
+      reviewedBy: "Assessor 1",
       isOverride: true,
     });
     expect(validOverride.success).toBe(true);

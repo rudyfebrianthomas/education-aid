@@ -15,15 +15,15 @@ import {
 import type { ApplicationRow } from "@/db/schema";
 import type { DashboardStats } from "@/lib/applications-service";
 import type { UserRole } from "@/lib/constants";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { ApplicationDrawer } from "./ApplicationDrawer";
 import { ApplicationForm } from "./ApplicationForm";
 import { CsvImportPanel } from "./CsvImportPanel";
 import {
-  KeputusanAkhirBadge,
-  RekomendasiBadge,
+  FinalDecisionBadge,
+  RecommendationBadge,
   ScoreBar,
-  StatusAlurBadge,
+  WorkflowStatusBadge,
 } from "./StatusBadges";
 
 interface PaginationMeta {
@@ -39,13 +39,17 @@ interface DashboardClientProps {
   initialStats: DashboardStats;
 }
 
-type ActiveTab = "daftar" | "survei" | "ajukan" | "impor";
+type ActiveTab = "applications" | "survey" | "submit" | "import";
 
 const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  ADMIN: "Akses penuh untuk demonstrasi seluruh alur pengajuan hingga keputusan akhir.",
-  SISWA: "Simulasi peran siswa: isi formulir pengajuan dan lihat estimasi skor awal.",
-  OPERATOR: "Simulasi peran operator: impor CSV, cek kelengkapan berkas SKTM, dan deteksi anomali.",
-  ASESOR: "Simulasi peran asesor: review skor otomatis, catat override, dan kirim ke survei rumah.",
+  ADMIN:
+    "Full access to demonstrate the end-to-end flow from intake to final eligibility.",
+  STUDENT:
+    "Student role view: submit application data and preview automated initial score.",
+  OPERATOR:
+    "Operator role view: import CSV batches, verify SKTM attachments, and inspect anomalies.",
+  ASSESSOR:
+    "Assessor role view: review automated scores, record overrides, and approve home surveys.",
 };
 
 export function DashboardClient({
@@ -54,23 +58,24 @@ export function DashboardClient({
   initialStats,
 }: DashboardClientProps) {
   const [role, setRole] = useState<UserRole>("ADMIN");
-  const [activeTab, setActiveTab] = useState<ActiveTab>("daftar");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("applications");
 
   const [items, setItems] = useState<ApplicationRow[]>(initialItems);
-  const [pagination, setPagination] = useState<PaginationMeta>(initialPagination);
+  const [pagination, setPagination] =
+    useState<PaginationMeta>(initialPagination);
   const [stats, setStats] = useState<DashboardStats>(initialStats);
   const [loading, setLoading] = useState(false);
 
   // Query state
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [statusAlur, setStatusAlur] = useState("ALL");
-  const [rekomendasi, setRekomendasi] = useState("ALL");
-  const [keputusanAkhir, setKeputusanAkhir] = useState("ALL");
-  const [anomaliOnly, setAnomaliOnly] = useState(false);
+  const [workflowStatus, setWorkflowStatus] = useState("ALL");
+  const [recommendation, setRecommendation] = useState("ALL");
+  const [finalDecision, setFinalDecision] = useState("ALL");
+  const [anomalyOnly, setAnomalyOnly] = useState(false);
   const [sortBy, setSortBy] = useState<
-    "skorTotal" | "createdAt" | "penghasilanPerKapita" | "nama"
-  >("skorTotal");
+    "totalScore" | "createdAt" | "incomePerCapita" | "fullName"
+  >("totalScore");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
 
@@ -87,12 +92,12 @@ export function DashboardClient({
 
   const buildQueryString = useCallback(
     (overridePage?: number) => {
-      const effectiveStatusAlur =
-        activeTab === "survei"
-          ? statusAlur === "SELESAI_SURVEI"
-            ? "SELESAI_SURVEI"
-            : "LANJUT_SURVEI"
-          : statusAlur;
+      const effectiveStatus =
+        activeTab === "survey"
+          ? workflowStatus === "SURVEY_COMPLETED"
+            ? "SURVEY_COMPLETED"
+            : "PROCEED_TO_SURVEY"
+          : workflowStatus;
 
       const params = new URLSearchParams({
         page: String(overridePage ?? page),
@@ -101,12 +106,12 @@ export function DashboardClient({
         sortDir,
       });
       if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-      if (effectiveStatusAlur !== "ALL")
-        params.set("statusAlur", effectiveStatusAlur);
-      if (rekomendasi !== "ALL") params.set("rekomendasi", rekomendasi);
-      if (keputusanAkhir !== "ALL")
-        params.set("keputusanAkhir", keputusanAkhir);
-      if (anomaliOnly) params.set("anomaliOnly", "true");
+      if (effectiveStatus !== "ALL")
+        params.set("workflowStatus", effectiveStatus);
+      if (recommendation !== "ALL")
+        params.set("recommendation", recommendation);
+      if (finalDecision !== "ALL") params.set("finalDecision", finalDecision);
+      if (anomalyOnly) params.set("anomalyOnly", "true");
       return params.toString();
     },
     [
@@ -115,10 +120,10 @@ export function DashboardClient({
       sortBy,
       sortDir,
       debouncedQuery,
-      statusAlur,
-      rekomendasi,
-      keputusanAkhir,
-      anomaliOnly,
+      workflowStatus,
+      recommendation,
+      finalDecision,
+      anomalyOnly,
     ]
   );
 
@@ -157,18 +162,18 @@ export function DashboardClient({
 
   function handleRoleChange(nextRole: UserRole) {
     setRole(nextRole);
-    if (nextRole === "SISWA") {
-      setActiveTab("ajukan");
+    if (nextRole === "STUDENT") {
+      setActiveTab("submit");
     } else if (nextRole === "OPERATOR") {
-      setActiveTab("daftar");
-      setAnomaliOnly(false);
-    } else if (nextRole === "ASESOR") {
-      setActiveTab("daftar");
-      setStatusAlur("PENILAIAN_AWAL");
+      setActiveTab("applications");
+      setAnomalyOnly(false);
+    } else if (nextRole === "ASSESSOR") {
+      setActiveTab("applications");
+      setWorkflowStatus("INITIAL_ASSESSMENT");
       setPage(1);
     } else {
-      setActiveTab("daftar");
-      setStatusAlur("ALL");
+      setActiveTab("applications");
+      setWorkflowStatus("ALL");
       setPage(1);
     }
   }
@@ -176,21 +181,23 @@ export function DashboardClient({
   function buildExportUrl() {
     const params = new URLSearchParams();
     if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-    if (activeTab === "survei") {
+    if (activeTab === "survey") {
       params.set(
-        "statusAlur",
-        statusAlur === "SELESAI_SURVEI" ? "SELESAI_SURVEI" : "LANJUT_SURVEI"
+        "workflowStatus",
+        workflowStatus === "SURVEY_COMPLETED"
+          ? "SURVEY_COMPLETED"
+          : "PROCEED_TO_SURVEY"
       );
-    } else if (statusAlur !== "ALL") {
-      params.set("statusAlur", statusAlur);
+    } else if (workflowStatus !== "ALL") {
+      params.set("workflowStatus", workflowStatus);
     }
-    if (rekomendasi !== "ALL") params.set("rekomendasi", rekomendasi);
-    if (keputusanAkhir !== "ALL") params.set("keputusanAkhir", keputusanAkhir);
-    if (anomaliOnly) params.set("anomaliOnly", "true");
+    if (recommendation !== "ALL") params.set("recommendation", recommendation);
+    if (finalDecision !== "ALL") params.set("finalDecision", finalDecision);
+    if (anomalyOnly) params.set("anomalyOnly", "true");
     return `/api/applications/export?${params.toString()}`;
   }
 
-  const showTable = activeTab === "daftar" || activeTab === "survei";
+  const showTable = activeTab === "applications" || activeTab === "survey";
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -200,14 +207,14 @@ export function DashboardClient({
           <div>
             <div className="flex items-center gap-2">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-                SB
+                EA
               </span>
               <div>
                 <h1 className="text-base font-bold tracking-tight text-slate-900">
-                  SIBANTU — Bantuan Biaya Pendidikan
+                  EduAid — Student Financial Aid Assessment
                 </h1>
                 <p className="text-xs text-slate-500">
-                  Otomasi pengajuan, validasi berkas, dan penilaian awal pra-survei
+                  Automated application intake, document validation, and pre-survey scoring
                 </p>
               </div>
             </div>
@@ -215,27 +222,27 @@ export function DashboardClient({
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
-              <span className="text-xs font-medium text-slate-500">Peran:</span>
+              <span className="text-xs font-medium text-slate-500">Role:</span>
               <select
                 value={role}
                 onChange={(e) => handleRoleChange(e.target.value as UserRole)}
                 className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
-                aria-label="Simulasi peran pengguna"
+                aria-label="Simulate user role"
               >
-                <option value="ADMIN">Admin Sekolah (Semua)</option>
-                <option value="SISWA">Siswa</option>
-                <option value="OPERATOR">Operator Sekolah</option>
-                <option value="ASESOR">Asesor Penilai</option>
+                <option value="ADMIN">School Admin (All)</option>
+                <option value="STUDENT">Student</option>
+                <option value="OPERATOR">School Operator</option>
+                <option value="ASSESSOR">Assessor</option>
               </select>
             </div>
 
             <button
               type="button"
-              onClick={() => setActiveTab("ajukan")}
+              onClick={() => setActiveTab("submit")}
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
             >
               <FilePlus2 className="h-3.5 w-3.5" />
-              Ajukan Bantuan
+              New Application
             </button>
           </div>
         </div>
@@ -245,10 +252,10 @@ export function DashboardClient({
         {/* Role Context Banner */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-2.5 text-xs text-blue-900">
           <span>
-            <strong>Mode Simulasi {role}:</strong> {ROLE_DESCRIPTIONS[role]}
+            <strong>{role} Simulation Mode:</strong> {ROLE_DESCRIPTIONS[role]}
           </span>
           <span className="font-mono text-[11px] text-blue-700">
-            Skala aktif: {stats.totalPengajuan.toLocaleString("id-ID")} siswa
+            Active dataset: {stats.totalApplications.toLocaleString("en-US")} students
           </span>
         </div>
 
@@ -256,71 +263,71 @@ export function DashboardClient({
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Total Pengajuan</span>
+              <span>Total Applications</span>
               <Users className="h-4 w-4 text-slate-400" />
             </div>
             <p className="mt-2 text-2xl font-bold text-slate-900">
-              {stats.totalPengajuan.toLocaleString("id-ID")}
+              {stats.totalApplications.toLocaleString("en-US")}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Rata-rata skor awal:{" "}
+              Avg initial score:{" "}
               <span className="font-mono font-semibold text-slate-700">
-                {stats.rataRataSkor}/100
+                {stats.averageScore}/100
               </span>
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Rekomendasi Survei</span>
+              <span>Recommended for Survey</span>
               <ClipboardList className="h-4 w-4 text-emerald-500" />
             </div>
             <p className="mt-2 text-2xl font-bold text-emerald-700">
-              {stats.direkomendasikanSurvei.toLocaleString("id-ID")}
+              {stats.recommendedForSurvey.toLocaleString("en-US")}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Perlu cek manual:{" "}
+              Needs manual review:{" "}
               <span className="font-mono font-semibold text-amber-700">
-                {stats.perluVerifikasi.toLocaleString("id-ID")}
+                {stats.needsVerification.toLocaleString("en-US")}
               </span>
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Proses Survei Rumah</span>
+              <span>Home Survey Queue</span>
               <Home className="h-4 w-4 text-blue-500" />
             </div>
             <p className="mt-2 text-2xl font-bold text-blue-700">
-              {stats.lanjutSurvei.toLocaleString("id-ID")}
+              {stats.proceedToSurvey.toLocaleString("en-US")}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Selesai disurvei:{" "}
+              Survey completed:{" "}
               <span className="font-mono font-semibold text-slate-700">
-                {stats.selesaiSurvei.toLocaleString("id-ID")}
+                {stats.surveyCompleted.toLocaleString("en-US")}
               </span>
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Layak Bantuan (Final)</span>
+              <span>Eligible for Aid (Final)</span>
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             </div>
             <p className="mt-2 text-2xl font-bold text-slate-900">
-              {stats.layakBantuan.toLocaleString("id-ID")}
+              {stats.eligibleFinal.toLocaleString("en-US")}
             </p>
             <button
               type="button"
               onClick={() => {
-                setActiveTab("daftar");
-                setAnomaliOnly((prev) => !prev);
+                setActiveTab("applications");
+                setAnomalyOnly((prev) => !prev);
                 setPage(1);
               }}
               className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:underline"
             >
               <AlertTriangle className="h-3 w-3" />
-              {stats.anomaliDokumen} anomali dokumen SKTM
+              {stats.documentAnomalies} SKTM document anomalies
             </button>
           </div>
         </section>
@@ -329,23 +336,23 @@ export function DashboardClient({
         <nav className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
           {[
             {
-              id: "daftar" as const,
-              label: "Penilaian Awal & Seleksi",
+              id: "applications" as const,
+              label: "Initial Assessment & Selection",
               icon: ClipboardList,
             },
             {
-              id: "survei" as const,
-              label: `Antrean Survei Rumah (${stats.lanjutSurvei})`,
+              id: "survey" as const,
+              label: `Home Survey Queue (${stats.proceedToSurvey})`,
               icon: Home,
             },
             {
-              id: "ajukan" as const,
-              label: "Form Pengajuan Siswa",
+              id: "submit" as const,
+              label: "Student Application Form",
               icon: FilePlus2,
             },
             {
-              id: "impor" as const,
-              label: "Impor CSV (Batch)",
+              id: "import" as const,
+              label: "CSV Import (Batch)",
               icon: FileSpreadsheet,
             },
           ].map((tab) => {
@@ -373,7 +380,7 @@ export function DashboardClient({
         </nav>
 
         {/* Tab Contents */}
-        {activeTab === "ajukan" && (
+        {activeTab === "submit" && (
           <ApplicationForm
             onSuccess={() => {
               fetchApplications();
@@ -381,7 +388,7 @@ export function DashboardClient({
           />
         )}
 
-        {activeTab === "impor" && (
+        {activeTab === "import" && (
           <CsvImportPanel
             onSuccess={() => {
               fetchApplications();
@@ -399,77 +406,77 @@ export function DashboardClient({
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Cari NISN, nama siswa, atau kelas..."
+                  placeholder="Search Student ID (NISN), name, or grade..."
                   className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-xs focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {activeTab === "daftar" ? (
+                {activeTab === "applications" ? (
                   <select
-                    value={statusAlur}
+                    value={workflowStatus}
                     onChange={(e) => {
-                      setStatusAlur(e.target.value);
+                      setWorkflowStatus(e.target.value);
                       setPage(1);
                     }}
                     className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                    aria-label="Filter status alur"
+                    aria-label="Filter workflow stage"
                   >
-                    <option value="ALL">Semua Tahap</option>
-                    <option value="PENILAIAN_AWAL">Penilaian Awal</option>
-                    <option value="LANJUT_SURVEI">Lanjut Survei</option>
-                    <option value="SELESAI_SURVEI">Selesai Survei</option>
-                    <option value="DITOLAK_AWAL">Ditolak Awal</option>
+                    <option value="ALL">All Stages</option>
+                    <option value="INITIAL_ASSESSMENT">Initial Assessment</option>
+                    <option value="PROCEED_TO_SURVEY">Proceed to Survey</option>
+                    <option value="SURVEY_COMPLETED">Survey Completed</option>
+                    <option value="REJECTED_INITIAL">Rejected Initially</option>
                   </select>
                 ) : (
                   <select
                     value={
-                      statusAlur === "SELESAI_SURVEI"
-                        ? "SELESAI_SURVEI"
-                        : "LANJUT_SURVEI"
+                      workflowStatus === "SURVEY_COMPLETED"
+                        ? "SURVEY_COMPLETED"
+                        : "PROCEED_TO_SURVEY"
                     }
                     onChange={(e) => {
-                      setStatusAlur(e.target.value);
+                      setWorkflowStatus(e.target.value);
                       setPage(1);
                     }}
                     className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                    aria-label="Filter status survei"
+                    aria-label="Filter survey status"
                   >
-                    <option value="LANJUT_SURVEI">Menunggu Survei Rumah</option>
-                    <option value="SELESAI_SURVEI">Sudah Selesai Survei</option>
+                    <option value="PROCEED_TO_SURVEY">Awaiting Home Survey</option>
+                    <option value="SURVEY_COMPLETED">Survey Completed</option>
                   </select>
                 )}
 
                 <select
-                  value={rekomendasi}
+                  value={recommendation}
                   onChange={(e) => {
-                    setRekomendasi(e.target.value);
+                    setRecommendation(e.target.value);
                     setPage(1);
                   }}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  aria-label="Filter rekomendasi sistem"
+                  aria-label="Filter system recommendation"
                 >
-                  <option value="ALL">Semua Rekomendasi</option>
-                  <option value="DIREKOMENDASIKAN_SURVEI">
-                    Direkomendasikan Survei
+                  <option value="ALL">All Recommendations</option>
+                  <option value="RECOMMENDED_FOR_SURVEY">
+                    Recommended for Survey
                   </option>
-                  <option value="PERLU_VERIFIKASI">Perlu Verifikasi</option>
-                  <option value="TIDAK_MEMENUHI">Tidak Memenuhi</option>
+                  <option value="NEEDS_VERIFICATION">Needs Verification</option>
+                  <option value="NOT_ELIGIBLE">Not Eligible</option>
                 </select>
 
                 <select
-                  value={keputusanAkhir}
+                  value={finalDecision}
                   onChange={(e) => {
-                    setKeputusanAkhir(e.target.value);
+                    setFinalDecision(e.target.value);
                     setPage(1);
                   }}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  aria-label="Filter keputusan akhir"
+                  aria-label="Filter final decision"
                 >
-                  <option value="ALL">Semua Keputusan Akhir</option>
-                  <option value="MENUNGGU">Menunggu</option>
-                  <option value="LAYAK_BANTUAN">Layak Bantuan</option>
-                  <option value="DITOLAK">Tidak Layak</option>
+                  <option value="ALL">All Final Decisions</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="ELIGIBLE">Eligible for Aid</option>
+                  <option value="NOT_ELIGIBLE">Not Eligible</option>
                 </select>
 
                 <select
@@ -478,37 +485,37 @@ export function DashboardClient({
                     const [col, dir] = e.target.value.split(":");
                     setSortBy(
                       col as
-                        | "skorTotal"
+                        | "totalScore"
                         | "createdAt"
-                        | "penghasilanPerKapita"
-                        | "nama"
+                        | "incomePerCapita"
+                        | "fullName"
                     );
                     setSortDir(dir as "asc" | "desc");
                     setPage(1);
                   }}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  aria-label="Urutkan data"
+                  aria-label="Sort applications"
                 >
-                  <option value="skorTotal:desc">Skor Tertinggi</option>
-                  <option value="skorTotal:asc">Skor Terendah</option>
-                  <option value="penghasilanPerKapita:asc">
-                    Per Kapita Terendah
+                  <option value="totalScore:desc">Highest Score</option>
+                  <option value="totalScore:asc">Lowest Score</option>
+                  <option value="incomePerCapita:asc">
+                    Lowest Per Capita Income
                   </option>
-                  <option value="createdAt:desc">Pengajuan Terbaru</option>
-                  <option value="nama:asc">Nama A-Z</option>
+                  <option value="createdAt:desc">Newest Applications</option>
+                  <option value="fullName:asc">Name A-Z</option>
                 </select>
 
                 <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700">
                   <input
                     type="checkbox"
-                    checked={anomaliOnly}
+                    checked={anomalyOnly}
                     onChange={(e) => {
-                      setAnomaliOnly(e.target.checked);
+                      setAnomalyOnly(e.target.checked);
                       setPage(1);
                     }}
                     className="h-3.5 w-3.5 rounded border-slate-300 text-amber-600"
                   />
-                  Anomali SKTM
+                  SKTM Anomaly
                 </label>
 
                 <a
@@ -516,7 +523,7 @@ export function DashboardClient({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Ekspor CSV
+                  Export CSV
                 </a>
               </div>
             </div>
@@ -526,14 +533,14 @@ export function DashboardClient({
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Siswa</th>
-                    <th className="px-4 py-3">Ekonomi / Kapita</th>
-                    <th className="px-4 py-3">Berkas</th>
-                    <th className="px-4 py-3">Skor Awal</th>
-                    <th className="px-4 py-3">Rekomendasi Sistem</th>
-                    <th className="px-4 py-3">Status Alur</th>
-                    <th className="px-4 py-3">Keputusan Akhir</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-4 py-3">Income / Capita</th>
+                    <th className="px-4 py-3">Documents</th>
+                    <th className="px-4 py-3">Initial Score</th>
+                    <th className="px-4 py-3">System Recommendation</th>
+                    <th className="px-4 py-3">Workflow Stage</th>
+                    <th className="px-4 py-3">Final Decision</th>
+                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
@@ -544,8 +551,8 @@ export function DashboardClient({
                         className="px-4 py-10 text-center text-sm text-slate-400"
                       >
                         {loading
-                          ? "Memuat data siswa..."
-                          : "Tidak ada pengajuan siswa yang cocok dengan filter."}
+                          ? "Loading student records..."
+                          : "No student applications match the active filters."}
                       </td>
                     </tr>
                   ) : (
@@ -556,44 +563,44 @@ export function DashboardClient({
                       >
                         <td className="px-4 py-3">
                           <div className="font-semibold text-slate-900">
-                            {row.nama}
+                            {row.fullName}
                           </div>
                           <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
-                            <span className="font-mono">{row.nisn}</span>
+                            <span className="font-mono">{row.studentId}</span>
                             <span>·</span>
-                            <span>{row.kelas}</span>
+                            <span>{row.grade}</span>
                           </div>
                         </td>
 
                         <td className="px-4 py-3">
                           <div className="font-mono font-medium text-slate-800">
-                            {formatRupiah(row.penghasilanPerKapita)}
+                            {formatCurrency(row.incomePerCapita)}
                           </div>
                           <div className="text-[11px] text-slate-500">
-                            {row.jumlahTanggungan} tanggungan
+                            {row.dependentsCount} dependents
                           </div>
                         </td>
 
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            {row.punyaSktm ? (
-                              row.anomaliDokumen ? (
+                            {row.hasHardshipLetter ? (
+                              row.documentAnomaly ? (
                                 <span
                                   className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-700"
-                                  title="Mengaku punya SKTM tapi berkas belum diunggah"
+                                  title="Declared SKTM but no supporting file uploaded"
                                 >
                                   <AlertTriangle className="h-3 w-3" />
-                                  SKTM Kosong
+                                  SKTM Missing
                                 </span>
                               ) : (
                                 <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700">
-                                  SKTM Ada
+                                  SKTM Attached
                                 </span>
                               )
                             ) : (
-                              <span className="text-slate-400">Non-SKTM</span>
+                              <span className="text-slate-400">No SKTM</span>
                             )}
-                            {row.punyaKip && (
+                            {row.hasAidCard && (
                               <span className="rounded bg-blue-50 px-1.5 py-0.5 font-medium text-blue-700">
                                 KIP
                               </span>
@@ -602,26 +609,26 @@ export function DashboardClient({
                         </td>
 
                         <td className="px-4 py-3">
-                          <ScoreBar score={row.skorTotal} />
+                          <ScoreBar score={row.totalScore} />
                         </td>
 
                         <td className="px-4 py-3">
-                          <RekomendasiBadge value={row.rekomendasiSistem} />
+                          <RecommendationBadge value={row.systemRecommendation} />
                         </td>
 
                         <td className="px-4 py-3">
                           <div className="flex flex-col items-start gap-1">
-                            <StatusAlurBadge value={row.statusAlur} />
+                            <WorkflowStatusBadge value={row.workflowStatus} />
                             {row.isOverride && (
                               <span className="text-[10px] font-medium text-amber-700">
-                                Override Asesor
+                                Assessor Override
                               </span>
                             )}
                           </div>
                         </td>
 
                         <td className="px-4 py-3">
-                          <KeputusanAkhirBadge value={row.keputusanAkhir} />
+                          <FinalDecisionBadge value={row.finalDecision} />
                         </td>
 
                         <td className="px-4 py-3 text-right">
@@ -630,7 +637,7 @@ export function DashboardClient({
                             onClick={() => setSelectedId(row.id)}
                             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                           >
-                            Detail / Proses
+                            Review / Process
                           </button>
                         </td>
                       </tr>
@@ -643,9 +650,10 @@ export function DashboardClient({
             {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
               <span>
-                Menampilkan halaman <strong>{pagination.page}</strong> dari{" "}
+                Showing page <strong>{pagination.page}</strong> of{" "}
                 <strong>{pagination.totalPages}</strong> (total{" "}
-                <strong>{pagination.total.toLocaleString("id-ID")}</strong> siswa)
+                <strong>{pagination.total.toLocaleString("en-US")}</strong>{" "}
+                students)
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -654,7 +662,7 @@ export function DashboardClient({
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
                 >
-                  Sebelumnya
+                  Previous
                 </button>
                 <button
                   type="button"
@@ -664,7 +672,7 @@ export function DashboardClient({
                   }
                   className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
                 >
-                  Berikutnya
+                  Next
                 </button>
               </div>
             </div>

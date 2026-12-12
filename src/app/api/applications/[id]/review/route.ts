@@ -14,7 +14,10 @@ export async function PATCH(
     const numericId = Number(id);
 
     if (!Number.isInteger(numericId) || numericId <= 0) {
-      return NextResponse.json({ error: "ID pengajuan tidak valid." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid application ID." },
+        { status: 400 }
+      );
     }
 
     const body = await request.json();
@@ -22,7 +25,7 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error: "Data review asesor tidak valid.",
+          error: "Invalid assessor review data.",
           issues: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -37,7 +40,7 @@ export async function PATCH(
 
     if (!existing) {
       return NextResponse.json(
-        { error: "Pengajuan siswa tidak ditemukan." },
+        { error: "Student application not found." },
         { status: 404 }
       );
     }
@@ -45,26 +48,26 @@ export async function PATCH(
     const input = parsed.data;
     const now = new Date().toISOString();
 
-    const nextStatusAlur =
-      input.action === "LANJUT_SURVEI"
-        ? "LANJUT_SURVEI"
-        : input.action === "DITOLAK_AWAL"
-          ? "DITOLAK_AWAL"
-          : "PENILAIAN_AWAL";
+    const nextWorkflowStatus =
+      input.action === "PROCEED_TO_SURVEY"
+        ? "PROCEED_TO_SURVEY"
+        : input.action === "REJECTED_INITIAL"
+          ? "REJECTED_INITIAL"
+          : "INITIAL_ASSESSMENT";
 
-    const nextKeputusanAkhir =
-      input.action === "DITOLAK_AWAL" ? "DITOLAK" : "MENUNGGU";
+    const nextFinalDecision =
+      input.action === "REJECTED_INITIAL" ? "NOT_ELIGIBLE" : "PENDING";
 
     const [updated] = await db
       .update(applications)
       .set({
-        statusAlur: nextStatusAlur,
-        dokumenTerverifikasi: input.dokumenTerverifikasi,
+        workflowStatus: nextWorkflowStatus,
+        documentsVerified: input.documentsVerified,
         isOverride: input.isOverride,
-        catatanAsesor: input.catatanAsesor || null,
+        assessorNotes: input.assessorNotes || null,
         reviewedBy: input.reviewedBy,
         reviewedAt: now,
-        keputusanAkhir: nextKeputusanAkhir,
+        finalDecision: nextFinalDecision,
         updatedAt: now,
       })
       .where(eq(applications.id, numericId))
@@ -72,9 +75,9 @@ export async function PATCH(
 
     await db.insert(auditLogs).values({
       applicationId: numericId,
-      actorRole: "ASESOR",
-      action: input.isOverride ? "OVERRIDE_ASESOR" : "REVIEW_AWAL",
-      detail: `${input.reviewedBy} menetapkan status ${nextStatusAlur}${input.catatanAsesor ? ` — ${input.catatanAsesor}` : ""}`,
+      actorRole: "ASSESSOR",
+      action: input.isOverride ? "ASSESSOR_OVERRIDE" : "INITIAL_REVIEW",
+      detail: `${input.reviewedBy} set status to ${nextWorkflowStatus}${input.assessorNotes ? ` - ${input.assessorNotes}` : ""}`,
       createdAt: now,
     });
 
@@ -82,7 +85,7 @@ export async function PATCH(
   } catch (error) {
     console.error("PATCH /api/applications/[id]/review error:", error);
     return NextResponse.json(
-      { error: "Gagal menyimpan keputusan asesor." },
+      { error: "Failed to save assessor decision." },
       { status: 500 }
     );
   }

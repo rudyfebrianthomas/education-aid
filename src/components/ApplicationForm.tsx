@@ -3,37 +3,36 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileText, Upload } from "lucide-react";
 import {
-  KELAS_OPTIONS,
-  KONDISI_KELUARGA,
-  SCORING_WEIGHTS,
-  STATUS_TEMPAT_TINGGAL,
-  type KondisiKeluarga,
-  type StatusTempatTinggal,
+  FAMILY_CONDITION,
+  GRADE_OPTIONS,
+  HOUSING_STATUS,
+  SCORING_CRITERIA_META,
+  type FamilyCondition,
+  type HousingStatus,
 } from "@/lib/constants";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { calculateInitialScore } from "@/lib/scoring";
-import { RekomendasiBadge } from "./StatusBadges";
+import { RecommendationBadge } from "./StatusBadges";
 
 interface ApplicationFormProps {
   onSuccess: () => void;
 }
 
 export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
-  const [nisn, setNisn] = useState("");
-  const [nama, setNama] = useState("");
-  const [kelas, setKelas] = useState<string>(KELAS_OPTIONS[0]);
-  const [alamat, setAlamat] = useState("");
-  const [noHp, setNoHp] = useState("");
-  const [penghasilanOrtu, setPenghasilanOrtu] = useState("1200000");
-  const [jumlahTanggungan, setJumlahTanggungan] = useState("4");
-  const [statusTempatTinggal, setStatusTempatTinggal] =
-    useState<StatusTempatTinggal>("kontrak");
-  const [kondisiKeluarga, setKondisiKeluarga] =
-    useState<KondisiKeluarga>("lengkap");
-  const [punyaSktm, setPunyaSktm] = useState(true);
-  const [sktmFileName, setSktmFileName] = useState<string | null>(null);
-  const [sktmFileSize, setSktmFileSize] = useState<number | null>(null);
-  const [punyaKip, setPunyaKip] = useState(false);
+  const [studentId, setStudentId] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [grade, setGrade] = useState<string>(GRADE_OPTIONS[0]);
+  const [address, setAddress] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [parentIncome, setParentIncome] = useState("1200000");
+  const [dependentsCount, setDependentsCount] = useState("4");
+  const [housingStatus, setHousingStatus] = useState<HousingStatus>("rented");
+  const [familyCondition, setFamilyCondition] =
+    useState<FamilyCondition>("complete");
+  const [hasHardshipLetter, setHasHardshipLetter] = useState(true);
+  const [hardshipFileName, setHardshipFileName] = useState<string | null>(null);
+  const [hardshipFileSize, setHardshipFileSize] = useState<number | null>(null);
+  const [hasAidCard, setHasAidCard] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -41,49 +40,49 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
   const [createdBanner, setCreatedBanner] = useState<string | null>(null);
 
   const preview = useMemo(() => {
-    const income = Number(penghasilanOrtu) || 0;
-    const dependents = Math.max(1, Number(jumlahTanggungan) || 1);
+    const income = Number(parentIncome) || 0;
+    const dependents = Math.max(1, Number(dependentsCount) || 1);
     return calculateInitialScore({
-      penghasilanOrtu: income,
-      jumlahTanggungan: dependents,
-      statusTempatTinggal,
-      kondisiKeluarga,
-      punyaSktm,
-      sktmFileName,
-      punyaKip,
+      parentIncome: income,
+      dependentsCount: dependents,
+      housingStatus,
+      familyCondition,
+      hasHardshipLetter,
+      hardshipFileName,
+      hasAidCard,
     });
   }, [
-    penghasilanOrtu,
-    jumlahTanggungan,
-    statusTempatTinggal,
-    kondisiKeluarga,
-    punyaSktm,
-    sktmFileName,
-    punyaKip,
+    parentIncome,
+    dependentsCount,
+    housingStatus,
+    familyCondition,
+    hasHardshipLetter,
+    hardshipFileName,
+    hasAidCard,
   ]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setSktmFileName(file.name);
-    setSktmFileSize(file.size);
+    setHardshipFileName(file.name);
+    setHardshipFileSize(file.size);
   }
 
   function fillDemoData() {
     const randomSuffix = String(Math.floor(10000 + Math.random() * 89999));
-    setNisn(`00999${randomSuffix}`);
-    setNama("Bagas Pratama Putra");
-    setKelas("XI-IPS-2");
-    setAlamat("Jl. Kenanga No. 18, RT 03/RW 02, Kel. Sukamaju");
-    setNoHp("081234567890");
-    setPenghasilanOrtu("950000");
-    setJumlahTanggungan("5");
-    setStatusTempatTinggal("kontrak");
-    setKondisiKeluarga("yatim");
-    setPunyaSktm(true);
-    setSktmFileName(`SKTM_00999${randomSuffix}.pdf`);
-    setSktmFileSize(245760);
-    setPunyaKip(true);
+    setStudentId(`00999${randomSuffix}`);
+    setFullName("Lucas Bennett");
+    setGrade("11-SOC-2");
+    setAddress("18 Maple Avenue, Unit 3, Northside");
+    setPhoneNumber("081234567890");
+    setParentIncome("950000");
+    setDependentsCount("5");
+    setHousingStatus("rented");
+    setFamilyCondition("orphan_father");
+    setHasHardshipLetter(true);
+    setHardshipFileName(`SKTM_00999${randomSuffix}.pdf`);
+    setHardshipFileSize(245760);
+    setHasAidCard(true);
     setErrorMsg(null);
     setFieldErrors({});
   }
@@ -100,41 +99,41 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nisn,
-          nama,
-          kelas,
-          alamat,
-          noHp,
-          penghasilanOrtu: Number(penghasilanOrtu),
-          jumlahTanggungan: Number(jumlahTanggungan),
-          statusTempatTinggal,
-          kondisiKeluarga,
-          punyaSktm,
-          sktmFileName,
-          sktmFileSize,
-          punyaKip,
+          studentId,
+          fullName,
+          grade,
+          address,
+          phoneNumber,
+          parentIncome: Number(parentIncome),
+          dependentsCount: Number(dependentsCount),
+          housingStatus,
+          familyCondition,
+          hasHardshipLetter,
+          hardshipFileName,
+          hardshipFileSize,
+          hasAidCard,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error ?? "Gagal menyimpan pengajuan.");
+        setErrorMsg(data.error ?? "Failed to save application.");
         if (data.issues) setFieldErrors(data.issues);
         return;
       }
 
       setCreatedBanner(
-        `Pengajuan ${data.application.nama} (${data.application.nisn}) tersimpan dengan skor awal ${data.scoring.skorTotal}/100.`
+        `Application for ${data.application.fullName} (${data.application.studentId}) saved with initial score ${data.scoring.totalScore}/100.`
       );
-      setNisn("");
-      setNama("");
-      setAlamat("");
-      setNoHp("");
-      setSktmFileName(null);
-      setSktmFileSize(null);
+      setStudentId("");
+      setFullName("");
+      setAddress("");
+      setPhoneNumber("");
+      setHardshipFileName(null);
+      setHardshipFileSize(null);
       onSuccess();
     } catch {
-      setErrorMsg("Koneksi gagal saat mengirim pengajuan.");
+      setErrorMsg("Connection failed while submitting application.");
     } finally {
       setSubmitting(false);
     }
@@ -149,10 +148,10 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Formulir Pengajuan Bantuan Pendidikan
+              Financial Aid Application Form
             </h2>
             <p className="text-sm text-slate-500">
-              Data tervalidasi otomatis dan langsung dinilai sebelum tahap survei rumah.
+              Automatically validated and scored before the home survey stage.
             </p>
           </div>
           <button
@@ -160,7 +159,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             onClick={fillDemoData}
             className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
-            Isi Contoh Demo
+            Fill Demo Data
           </button>
         </div>
 
@@ -180,49 +179,53 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              NISN (10 Digit) *
+              Student ID / NISN (10 Digits) *
             </label>
             <input
               type="text"
-              value={nisn}
-              onChange={(e) => setNisn(e.target.value)}
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
               placeholder="0081234567"
               maxLength={10}
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
             />
-            {fieldErrors.nisn && (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.nisn[0]}</p>
+            {fieldErrors.studentId && (
+              <p className="mt-1 text-xs text-rose-600">
+                {fieldErrors.studentId[0]}
+              </p>
             )}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Nama Lengkap Siswa *
+              Student Full Name *
             </label>
             <input
               type="text"
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              placeholder="Nama lengkap sesuai rapor"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Full name as on report card"
               required
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             />
-            {fieldErrors.nama && (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.nama[0]}</p>
+            {fieldErrors.fullName && (
+              <p className="mt-1 text-xs text-rose-600">
+                {fieldErrors.fullName[0]}
+              </p>
             )}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Kelas *
+              Grade / Class *
             </label>
             <select
-              value={kelas}
-              onChange={(e) => setKelas(e.target.value)}
+              value={grade}
+              onChange={(e) => setGrade(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             >
-              {KELAS_OPTIONS.map((k) => (
+              {GRADE_OPTIONS.map((k) => (
                 <option key={k} value={k}>
                   {k}
                 </option>
@@ -232,90 +235,94 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Nomor HP Orang Tua / Siswa *
+              Parent / Student Phone Number *
             </label>
             <input
               type="text"
-              value={noHp}
-              onChange={(e) => setNoHp(e.target.value)}
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="081234567890"
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
             />
-            {fieldErrors.noHp && (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.noHp[0]}</p>
+            {fieldErrors.phoneNumber && (
+              <p className="mt-1 text-xs text-rose-600">
+                {fieldErrors.phoneNumber[0]}
+              </p>
             )}
           </div>
 
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Alamat Lengkap Tempat Tinggal *
+              Residential Address *
             </label>
             <input
               type="text"
-              value={alamat}
-              onChange={(e) => setAlamat(e.target.value)}
-              placeholder="Jalan, No. Rumah, RT/RW, Kelurahan"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Street, House/Unit No., District"
               required
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             />
-            {fieldErrors.alamat && (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.alamat[0]}</p>
+            {fieldErrors.address && (
+              <p className="mt-1 text-xs text-rose-600">
+                {fieldErrors.address[0]}
+              </p>
             )}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Penghasilan Orang Tua / Bulan (Rp) *
+              Monthly Parent Income (IDR) *
             </label>
             <input
               type="number"
               min={0}
               step={50000}
-              value={penghasilanOrtu}
-              onChange={(e) => setPenghasilanOrtu(e.target.value)}
+              value={parentIncome}
+              onChange={(e) => setParentIncome(e.target.value)}
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
             />
-            {fieldErrors.penghasilanOrtu && (
+            {fieldErrors.parentIncome && (
               <p className="mt-1 text-xs text-rose-600">
-                {fieldErrors.penghasilanOrtu[0]}
+                {fieldErrors.parentIncome[0]}
               </p>
             )}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Jumlah Tanggungan Keluarga (Orang) *
+              Family Dependents (People) *
             </label>
             <input
               type="number"
               min={1}
               max={20}
-              value={jumlahTanggungan}
-              onChange={(e) => setJumlahTanggungan(e.target.value)}
+              value={dependentsCount}
+              onChange={(e) => setDependentsCount(e.target.value)}
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
             />
-            {fieldErrors.jumlahTanggungan && (
+            {fieldErrors.dependentsCount && (
               <p className="mt-1 text-xs text-rose-600">
-                {fieldErrors.jumlahTanggungan[0]}
+                {fieldErrors.dependentsCount[0]}
               </p>
             )}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Status Tempat Tinggal *
+              Housing Status *
             </label>
             <select
-              value={statusTempatTinggal}
+              value={housingStatus}
               onChange={(e) =>
-                setStatusTempatTinggal(e.target.value as StatusTempatTinggal)
+                setHousingStatus(e.target.value as HousingStatus)
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             >
-              {STATUS_TEMPAT_TINGGAL.map((item) => (
+              {HOUSING_STATUS.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
@@ -325,16 +332,16 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Kondisi Keluarga *
+              Family Condition *
             </label>
             <select
-              value={kondisiKeluarga}
+              value={familyCondition}
               onChange={(e) =>
-                setKondisiKeluarga(e.target.value as KondisiKeluarga)
+                setFamilyCondition(e.target.value as FamilyCondition)
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             >
-              {KONDISI_KELUARGA.map((item) => (
+              {FAMILY_CONDITION.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
@@ -348,36 +355,36 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
               <input
                 type="checkbox"
-                checked={punyaSktm}
+                checked={hasHardshipLetter}
                 onChange={(e) => {
-                  setPunyaSktm(e.target.checked);
+                  setHasHardshipLetter(e.target.checked);
                   if (!e.target.checked) {
-                    setSktmFileName(null);
-                    setSktmFileSize(null);
+                    setHardshipFileName(null);
+                    setHardshipFileSize(null);
                   }
                 }}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Memiliki Surat Keterangan Tidak Mampu (SKTM)
+              Has Financial Hardship Certificate (SKTM)
             </label>
 
             <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
               <input
                 type="checkbox"
-                checked={punyaKip}
-                onChange={(e) => setPunyaKip(e.target.checked)}
+                checked={hasAidCard}
+                onChange={(e) => setHasAidCard(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Memiliki KIP / PKH
+              Has Government Aid Card (KIP / PKH)
             </label>
           </div>
 
-          {punyaSktm && (
+          {hasHardshipLetter && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="flex items-center gap-2">
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
                   <Upload className="h-3.5 w-3.5" />
-                  <span>Unggah SKTM (Simulasi PDF/JPG)</span>
+                  <span>Upload SKTM (Simulated PDF/JPG)</span>
                   <input
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png"
@@ -388,23 +395,23 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    setSktmFileName(`SKTM_${nisn || "SISWA"}.pdf`);
-                    setSktmFileSize(198400);
+                    setHardshipFileName(`SKTM_${studentId || "STUDENT"}.pdf`);
+                    setHardshipFileSize(198400);
                   }}
                   className="text-xs font-medium text-blue-600 hover:underline"
                 >
-                  Simulasikan Berkas
+                  Simulate File
                 </button>
               </div>
 
-              {sktmFileName ? (
+              {hardshipFileName ? (
                 <div className="flex items-center gap-1.5 text-xs text-emerald-700">
                   <FileText className="h-3.5 w-3.5" />
-                  <span className="font-mono">{sktmFileName}</span>
+                  <span className="font-mono">{hardshipFileName}</span>
                 </div>
               ) : (
                 <span className="text-xs text-amber-700">
-                  Belum ada berkas terlampir (akan ditandai anomali)
+                  No file attached yet (will be flagged as anomaly)
                 </span>
               )}
             </div>
@@ -417,79 +424,57 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             disabled={submitting}
             className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {submitting ? "Menyimpan & Menghitung Skor..." : "Simpan Pengajuan"}
+            {submitting
+              ? "Saving & Calculating Score..."
+              : "Submit Application"}
           </button>
         </div>
       </form>
 
       {/* Live Preview Panel */}
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs h-fit">
+      <div className="h-fit space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Simulasi Penilaian Awal
+            Live Initial Score Preview
           </span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-3xl font-bold text-slate-900">
-              {preview.skorTotal}
+              {preview.totalScore}
               <span className="text-base font-normal text-slate-400">/100</span>
             </span>
-            <RekomendasiBadge value={preview.rekomendasiSistem} />
+            <RecommendationBadge value={preview.systemRecommendation} />
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Penghasilan per kapita:{" "}
+            Income per capita:{" "}
             <span className="font-mono font-medium text-slate-700">
-              {formatRupiah(preview.penghasilanPerKapita)}
+              {formatCurrency(preview.incomePerCapita)}
             </span>
           </p>
         </div>
 
         <div className="space-y-2.5 border-t border-slate-100 pt-4 text-xs">
-          <div className="flex justify-between">
-            <span className="text-slate-600">Penghasilan per Kapita</span>
-            <span className="font-mono font-semibold text-slate-900">
-              {preview.breakdown.penghasilanPerKapita} /{" "}
-              {SCORING_WEIGHTS.penghasilanPerKapita}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-600">SKTM &amp; KIP/PKH</span>
-            <span className="font-mono font-semibold text-slate-900">
-              {preview.breakdown.sktmDanKip} / {SCORING_WEIGHTS.sktmDanKip}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-600">Jumlah Tanggungan</span>
-            <span className="font-mono font-semibold text-slate-900">
-              {preview.breakdown.tanggungan} / {SCORING_WEIGHTS.tanggungan}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-600">Status Tempat Tinggal</span>
-            <span className="font-mono font-semibold text-slate-900">
-              {preview.breakdown.tempatTinggal} / {SCORING_WEIGHTS.tempatTinggal}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-600">Kondisi Keluarga</span>
-            <span className="font-mono font-semibold text-slate-900">
-              {preview.breakdown.kondisiKeluarga} /{" "}
-              {SCORING_WEIGHTS.kondisiKeluarga}
-            </span>
-          </div>
+          {SCORING_CRITERIA_META.map((crit) => (
+            <div key={crit.key} className="flex justify-between">
+              <span className="text-slate-600">{crit.label}</span>
+              <span className="font-mono font-semibold text-slate-900">
+                {preview.breakdown[crit.key]} / {crit.max}
+              </span>
+            </div>
+          ))}
         </div>
 
         <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-          {preview.alasanRingkas}
+          {preview.summaryReason}
         </p>
 
-        {preview.peringatan.length > 0 && (
+        {preview.warnings.length > 0 && (
           <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             <div className="flex items-center gap-1.5 font-semibold">
               <AlertTriangle className="h-3.5 w-3.5" />
-              <span>Catatan Validasi</span>
+              <span>Validation Warnings</span>
             </div>
-            <ul className="list-disc pl-4 space-y-1">
-              {preview.peringatan.map((w, i) => (
+            <ul className="list-disc space-y-1 pl-4">
+              {preview.warnings.map((w, i) => (
                 <li key={i}>{w}</li>
               ))}
             </ul>

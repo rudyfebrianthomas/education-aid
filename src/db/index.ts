@@ -19,7 +19,7 @@ function getDatabaseUrl(): string {
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
   }
-  return "file:data/bantuan.db";
+  return "file:data/education-aid.db";
 }
 
 function getClient(): Client {
@@ -38,37 +38,37 @@ async function initTables(): Promise<void> {
   await client.execute(`
     CREATE TABLE IF NOT EXISTS applications (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nisn TEXT NOT NULL UNIQUE,
-      nama TEXT NOT NULL,
-      kelas TEXT NOT NULL,
-      alamat TEXT NOT NULL,
-      no_hp TEXT NOT NULL,
-      penghasilan_ortu INTEGER NOT NULL,
-      jumlah_tanggungan INTEGER NOT NULL,
-      penghasilan_per_kapita INTEGER NOT NULL,
-      status_tempat_tinggal TEXT NOT NULL,
-      kondisi_keluarga TEXT NOT NULL,
-      punya_sktm INTEGER NOT NULL,
-      sktm_file_name TEXT,
-      sktm_file_size INTEGER,
-      punya_kip INTEGER NOT NULL,
-      dokumen_terverifikasi INTEGER NOT NULL DEFAULT 0,
-      skor_total INTEGER NOT NULL,
-      skor_breakdown_json TEXT NOT NULL,
-      anomali_dokumen INTEGER NOT NULL DEFAULT 0,
-      peringatan_json TEXT NOT NULL,
-      rekomendasi_sistem TEXT NOT NULL,
-      status_alur TEXT NOT NULL DEFAULT 'PENILAIAN_AWAL',
+      student_id TEXT NOT NULL UNIQUE,
+      full_name TEXT NOT NULL,
+      grade TEXT NOT NULL,
+      address TEXT NOT NULL,
+      phone_number TEXT NOT NULL,
+      parent_income INTEGER NOT NULL,
+      dependents_count INTEGER NOT NULL,
+      income_per_capita INTEGER NOT NULL,
+      housing_status TEXT NOT NULL,
+      family_condition TEXT NOT NULL,
+      has_hardship_letter INTEGER NOT NULL,
+      hardship_file_name TEXT,
+      hardship_file_size INTEGER,
+      has_aid_card INTEGER NOT NULL,
+      documents_verified INTEGER NOT NULL DEFAULT 0,
+      total_score INTEGER NOT NULL,
+      score_breakdown_json TEXT NOT NULL,
+      document_anomaly INTEGER NOT NULL DEFAULT 0,
+      warnings_json TEXT NOT NULL,
+      system_recommendation TEXT NOT NULL,
+      workflow_status TEXT NOT NULL DEFAULT 'INITIAL_ASSESSMENT',
       is_override INTEGER NOT NULL DEFAULT 0,
-      catatan_asesor TEXT,
+      assessor_notes TEXT,
       reviewed_by TEXT,
       reviewed_at TEXT,
       surveyor TEXT,
-      skor_survei INTEGER,
-      kondisi_sesuai INTEGER,
-      catatan_survei TEXT,
+      survey_score INTEGER,
+      condition_matches INTEGER,
+      survey_notes TEXT,
       surveyed_at TEXT,
-      keputusan_akhir TEXT NOT NULL DEFAULT 'MENUNGGU',
+      final_decision TEXT NOT NULL DEFAULT 'PENDING',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )
@@ -86,16 +86,16 @@ async function initTables(): Promise<void> {
   `);
 
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_skor ON applications(skor_total DESC)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_score ON applications(total_score DESC)"
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_status_alur ON applications(status_alur)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_workflow_status ON applications(workflow_status)"
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_rekomendasi ON applications(rekomendasi_sistem)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_recommendation ON applications(system_recommendation)"
   );
   await client.execute(
-    "CREATE INDEX IF NOT EXISTS idx_applications_keputusan ON applications(keputusan_akhir)"
+    "CREATE INDEX IF NOT EXISTS idx_applications_final_decision ON applications(final_decision)"
   );
   await client.execute(
     "CREATE INDEX IF NOT EXISTS idx_audit_logs_app_id ON audit_logs(application_id)"
@@ -129,13 +129,13 @@ export async function seedInitialData(forceReset = false): Promise<number> {
   const processed = await db
     .select({
       id: schema.applications.id,
-      statusAlur: schema.applications.statusAlur,
+      workflowStatus: schema.applications.workflowStatus,
       isOverride: schema.applications.isOverride,
-      catatanAsesor: schema.applications.catatanAsesor,
+      assessorNotes: schema.applications.assessorNotes,
       reviewedBy: schema.applications.reviewedBy,
       reviewedAt: schema.applications.reviewedAt,
       surveyor: schema.applications.surveyor,
-      keputusanAkhir: schema.applications.keputusanAkhir,
+      finalDecision: schema.applications.finalDecision,
       surveyedAt: schema.applications.surveyedAt,
     })
     .from(schema.applications)
@@ -146,9 +146,9 @@ export async function seedInitialData(forceReset = false): Promise<number> {
     if (item.reviewedBy && item.reviewedAt) {
       logs.push({
         applicationId: item.id,
-        actorRole: "ASESOR",
-        action: item.isOverride ? "OVERRIDE_ASESOR" : "REVIEW_AWAL",
-        detail: `${item.reviewedBy}: ${item.catatanAsesor ?? item.statusAlur}`,
+        actorRole: "ASSESSOR",
+        action: item.isOverride ? "ASSESSOR_OVERRIDE" : "INITIAL_REVIEW",
+        detail: `${item.reviewedBy}: ${item.assessorNotes ?? item.workflowStatus}`,
         createdAt: item.reviewedAt,
       });
     }
@@ -156,8 +156,8 @@ export async function seedInitialData(forceReset = false): Promise<number> {
       logs.push({
         applicationId: item.id,
         actorRole: "SURVEYOR",
-        action: "HASIL_SURVEI",
-        detail: `${item.surveyor} menetapkan ${item.keputusanAkhir}`,
+        action: "SURVEY_RESULT",
+        detail: `${item.surveyor} recorded decision ${item.finalDecision}`,
         createdAt: item.surveyedAt,
       });
     }
