@@ -4,10 +4,10 @@ Full-stack Next.js application for automating student financial aid intake, docu
 
 ## Features
 
-- **Student Application Intake**: Validated form (`src/components/ApplicationForm.tsx`) capturing 10-digit Student ID (NISN), full name, searchable/free-typeable class (`GRADE_OPTIONS`), residential address, phone number, comma-formatted monthly parent income (`IDR`), dependents count, housing status, family condition, simulated SKTM attachment checkbox, Aid Card (`KIP / PKH`) flag, and a `Fill Random Data` Indonesian dummy generator.
+- **Student Application Intake**: Validated form (`src/components/applications/ApplicationForm.tsx` + `GradeCombobox.tsx`) capturing 10-digit Student ID (NISN), full name, searchable/free-typeable class (`GRADE_OPTIONS`), residential address, phone number, comma-formatted monthly parent income (`IDR`), dependents count, housing status, family condition, simulated SKTM attachment checkbox, Aid Card (`KIP / PKH`) flag, and a `Fill Random Data` Indonesian dummy generator.
 - **Automated Initial Scoring & Anomaly Flagging**: Server-side scoring (`calculateInitialScore` in `src/lib/scoring.ts`) calculates `incomePerCapita`, scores 5 weighted criteria out of 100, flags declared SKTM submissions lacking an attachment or operator verification (`documentAnomaly`), and assigns `RECOMMENDED_FOR_SURVEY` (`>= 70` without anomaly), `NEEDS_VERIFICATION` (`50-69` or anomaly), or `NOT_ELIGIBLE` (`< 50`).
-- **Ranked Assessment Queue**: Paginated dashboard (`src/components/DashboardClient.tsx` + `src/hooks/useApplications.ts`) with debounced search (Student ID, name, grade), column-aligned filters (`SKTM Anomaly`, recommendation, workflow stage, final decision), sorting (score, per-capita income, date, name), and summary KPI cards.
-- **3-Step Review & Eligibility Workflow**: Slide-over drawer (`src/components/ApplicationDrawer.tsx` + `src/hooks/useApplicationDetail.ts`) guiding staff through:
+- **Ranked Assessment Queue**: Paginated dashboard (`src/components/views/DashboardView.tsx`, `ApplicationsFilterBar.tsx`, `ApplicationsTable.tsx`, `src/hooks/useApplications.ts`) with debounced search (Student ID, name, grade), column-aligned filters (`SKTM Anomaly`, recommendation, workflow stage, final decision), sorting (score, per-capita income, date, name), and summary KPI cards (`StatsCards.tsx`).
+- **3-Step Review & Eligibility Workflow**: Slide-over drawer (`src/components/applications/ApplicationDrawer.tsx`, `DrawerSteps.tsx`, `src/hooks/useApplicationDetail.ts`) guiding staff through:
   1. **Operator Check & Initial Assessment**: Locked assessor dropdown (`ASSESSOR_OPTIONS`), mandatory operator document verification before home survey approval (which also resolves missing-SKTM anomalies and recalculates score), and mandatory written notes when overriding the system recommendation.
   2. **Home Survey**: Enabled once approved for survey (`PROCEED_TO_SURVEY` / `SURVEY_COMPLETED`); records locked survey officer (`SURVEYOR_OPTIONS`), 1-5 field condition score, and field notes (`>= 5` chars).
   3. **Final Eligibility Decision**: Enabled once home survey is saved (`SURVEY_COMPLETED`); auto-suggests `NOT_ELIGIBLE` when `surveyScore <= 2` and saves `ELIGIBLE` or `NOT_ELIGIBLE`.
@@ -94,10 +94,21 @@ src/
     layout.tsx
     page.tsx
   components/
-    ApplicationDrawer.tsx
-    ApplicationForm.tsx
-    DashboardClient.tsx
-    StatusBadges.tsx
+    applications/
+      ApplicantSummaryCard.tsx
+      ApplicationDrawer.tsx
+      ApplicationForm.tsx
+      ApplicationsFilterBar.tsx
+      ApplicationsTable.tsx
+      DrawerSteps.tsx
+      GradeCombobox.tsx
+      ScoreBreakdownCard.tsx
+    ui/
+      StatusBadges.tsx
+      styles.ts
+    views/
+      DashboardView.tsx
+      StatsCards.tsx
   db/
     index.ts
     schema.ts

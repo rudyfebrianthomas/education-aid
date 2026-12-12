@@ -1,4 +1,4 @@
-import { DashboardClient } from "@/components/DashboardClient";
+import { DashboardView } from "@/components/views/DashboardView";
 import { getDashboardStats, listApplications } from "@/lib/applications-service";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function HomePage() {
   ]);
 
   return (
-    <DashboardClient
+    <DashboardView
       initialItems={listResult.items}
       initialPagination={listResult.pagination}
       initialStats={stats}
