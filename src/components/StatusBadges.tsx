@@ -6,56 +6,97 @@ import {
   labelWorkflowStatus,
 } from "@/lib/format";
 
-export function RecommendationBadge({ value }: { value: string }) {
-  const styles =
-    value === "RECOMMENDED_FOR_SURVEY"
-      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-      : value === "NEEDS_VERIFICATION"
-        ? "bg-amber-50 text-amber-700 border-amber-200"
-        : "bg-slate-100 text-slate-600 border-slate-200";
+interface BadgeStyle {
+  badge: string;
+  dot: string;
+}
 
+const RECOMMENDATION_STYLES: Record<string, BadgeStyle> = {
+  RECOMMENDED_FOR_SURVEY: {
+    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    dot: "bg-emerald-500",
+  },
+  NEEDS_VERIFICATION: {
+    badge: "bg-amber-50 text-amber-800 ring-amber-600/20",
+    dot: "bg-amber-500",
+  },
+  NOT_ELIGIBLE: {
+    badge: "bg-slate-100 text-slate-600 ring-slate-500/20",
+    dot: "bg-slate-400",
+  },
+};
+
+const WORKFLOW_STYLES: Record<string, BadgeStyle> = {
+  PROCEED_TO_SURVEY: {
+    badge: "bg-blue-50 text-blue-700 ring-blue-600/20",
+    dot: "bg-blue-500",
+  },
+  SURVEY_COMPLETED: {
+    badge: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
+    dot: "bg-indigo-500",
+  },
+  REJECTED_INITIAL: {
+    badge: "bg-rose-50 text-rose-700 ring-rose-600/20",
+    dot: "bg-rose-500",
+  },
+  INITIAL_ASSESSMENT: {
+    badge: "bg-slate-100 text-slate-700 ring-slate-500/20",
+    dot: "bg-slate-400",
+  },
+};
+
+const FINAL_DECISION_STYLES: Record<string, BadgeStyle> = {
+  ELIGIBLE: {
+    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/25",
+    dot: "bg-emerald-600",
+  },
+  NOT_ELIGIBLE: {
+    badge: "bg-rose-50 text-rose-700 ring-rose-600/20",
+    dot: "bg-rose-500",
+  },
+  PENDING: {
+    badge: "bg-slate-50 text-slate-600 ring-slate-500/20",
+    dot: "bg-slate-400",
+  },
+};
+
+function StatusBadge({ label, style }: { label: string; style: BadgeStyle }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium ring-1 ring-inset ${style.badge}`}
     >
-      {labelRecommendation(value)}
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
+      {label}
     </span>
+  );
+}
+
+export function RecommendationBadge({ value }: { value: string }) {
+  return (
+    <StatusBadge
+      label={labelRecommendation(value)}
+      style={
+        RECOMMENDATION_STYLES[value] ?? RECOMMENDATION_STYLES.NOT_ELIGIBLE
+      }
+    />
   );
 }
 
 export function WorkflowStatusBadge({ value }: { value: string }) {
-  const styles =
-    value === "PROCEED_TO_SURVEY"
-      ? "bg-blue-50 text-blue-700 border-blue-200"
-      : value === "SURVEY_COMPLETED"
-        ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-        : value === "REJECTED_INITIAL"
-          ? "bg-rose-50 text-rose-700 border-rose-200"
-          : "bg-slate-100 text-slate-700 border-slate-200";
-
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles}`}
-    >
-      {labelWorkflowStatus(value)}
-    </span>
+    <StatusBadge
+      label={labelWorkflowStatus(value)}
+      style={WORKFLOW_STYLES[value] ?? WORKFLOW_STYLES.INITIAL_ASSESSMENT}
+    />
   );
 }
 
 export function FinalDecisionBadge({ value }: { value: string }) {
-  const styles =
-    value === "ELIGIBLE"
-      ? "bg-emerald-600 text-white border-emerald-600"
-      : value === "NOT_ELIGIBLE"
-        ? "bg-rose-50 text-rose-700 border-rose-200"
-        : "bg-slate-50 text-slate-500 border-slate-200";
-
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles}`}
-    >
-      {labelFinalDecision(value)}
-    </span>
+    <StatusBadge
+      label={labelFinalDecision(value)}
+      style={FINAL_DECISION_STYLES[value] ?? FINAL_DECISION_STYLES.PENDING}
+    />
   );
 }
 
@@ -69,7 +110,7 @@ export function ScoreBar({ score }: { score: number }) {
 
   return (
     <div className="flex items-center gap-2">
-      <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-200">
+      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200">
         <div
           className={`h-full rounded-full ${color}`}
           style={{ width: `${Math.min(100, Math.max(0, score))}%` }}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ChevronRight,
   ClipboardList,
   FilePlus2,
   Home,
@@ -254,107 +255,111 @@ export function DashboardClient({
 
         {showTable && (
           <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            {/* Filter Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative min-w-[240px] flex-1">
+            {/* Filter Toolbar (ordered left-to-right to match table columns) */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[220px] flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search Student ID (NISN), name, or grade..."
-                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-xs focus:border-blue-500 focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={workflowStatus}
+              <label
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors ${
+                  anomalyOnly
+                    ? "border-amber-300 bg-amber-50 text-amber-800"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={anomalyOnly}
                   onChange={(e) => {
-                    setWorkflowStatus(e.target.value);
+                    setAnomalyOnly(e.target.checked);
                     setPage(1);
                   }}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  aria-label="Filter workflow stage"
-                >
-                  <option value="ALL">All Stages</option>
-                  <option value="INITIAL_ASSESSMENT">Initial Assessment</option>
-                  <option value="PROCEED_TO_SURVEY">Proceed to Survey</option>
-                  <option value="SURVEY_COMPLETED">Survey Completed</option>
-                  <option value="REJECTED_INITIAL">Rejected Initially</option>
-                </select>
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                />
+                SKTM Anomaly
+              </label>
 
-                <select
-                  value={recommendation}
-                  onChange={(e) => {
-                    setRecommendation(e.target.value);
-                    setPage(1);
-                  }}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  aria-label="Filter system recommendation"
-                >
-                  <option value="ALL">All Recommendations</option>
-                  <option value="RECOMMENDED_FOR_SURVEY">
-                    Recommended for Survey
-                  </option>
-                  <option value="NEEDS_VERIFICATION">Needs Verification</option>
-                  <option value="NOT_ELIGIBLE">Not Eligible</option>
-                </select>
+              <select
+                value={`${sortBy}:${sortDir}`}
+                onChange={(e) => {
+                  const [col, dir] = e.target.value.split(":");
+                  setSortBy(
+                    col as
+                      | "totalScore"
+                      | "createdAt"
+                      | "incomePerCapita"
+                      | "fullName"
+                  );
+                  setSortDir(dir as "asc" | "desc");
+                  setPage(1);
+                }}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                aria-label="Sort applications"
+              >
+                <option value="totalScore:desc">Highest Score</option>
+                <option value="totalScore:asc">Lowest Score</option>
+                <option value="incomePerCapita:asc">
+                  Lowest Per Capita Income
+                </option>
+                <option value="createdAt:desc">Newest Applications</option>
+                <option value="fullName:asc">Name A-Z</option>
+              </select>
 
-                <select
-                  value={finalDecision}
-                  onChange={(e) => {
-                    setFinalDecision(e.target.value);
-                    setPage(1);
-                  }}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  aria-label="Filter final decision"
-                >
-                  <option value="ALL">All Final Decisions</option>
-                  <option value="PENDING">Pending</option>
-                  <option value="ELIGIBLE">Eligible for Aid</option>
-                  <option value="NOT_ELIGIBLE">Not Eligible</option>
-                </select>
+              <select
+                value={recommendation}
+                onChange={(e) => {
+                  setRecommendation(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                aria-label="Filter system recommendation"
+              >
+                <option value="ALL">All Recommendations</option>
+                <option value="RECOMMENDED_FOR_SURVEY">
+                  Recommended for Survey
+                </option>
+                <option value="NEEDS_VERIFICATION">Needs Verification</option>
+                <option value="NOT_ELIGIBLE">Not Eligible</option>
+              </select>
 
-                <select
-                  value={`${sortBy}:${sortDir}`}
-                  onChange={(e) => {
-                    const [col, dir] = e.target.value.split(":");
-                    setSortBy(
-                      col as
-                        | "totalScore"
-                        | "createdAt"
-                        | "incomePerCapita"
-                        | "fullName"
-                    );
-                    setSortDir(dir as "asc" | "desc");
-                    setPage(1);
-                  }}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  aria-label="Sort applications"
-                >
-                  <option value="totalScore:desc">Highest Score</option>
-                  <option value="totalScore:asc">Lowest Score</option>
-                  <option value="incomePerCapita:asc">
-                    Lowest Per Capita Income
-                  </option>
-                  <option value="createdAt:desc">Newest Applications</option>
-                  <option value="fullName:asc">Name A-Z</option>
-                </select>
+              <select
+                value={workflowStatus}
+                onChange={(e) => {
+                  setWorkflowStatus(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                aria-label="Filter workflow stage"
+              >
+                <option value="ALL">All Stages</option>
+                <option value="INITIAL_ASSESSMENT">Initial Assessment</option>
+                <option value="PROCEED_TO_SURVEY">Proceed to Survey</option>
+                <option value="SURVEY_COMPLETED">Survey Completed</option>
+                <option value="REJECTED_INITIAL">Rejected Initially</option>
+              </select>
 
-                <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={anomalyOnly}
-                    onChange={(e) => {
-                      setAnomalyOnly(e.target.checked);
-                      setPage(1);
-                    }}
-                    className="h-3.5 w-3.5 rounded border-slate-300 text-amber-600"
-                  />
-                  SKTM Anomaly
-                </label>
-              </div>
+              <select
+                value={finalDecision}
+                onChange={(e) => {
+                  setFinalDecision(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                aria-label="Filter final decision"
+              >
+                <option value="ALL">All Final Decisions</option>
+                <option value="PENDING">Pending</option>
+                <option value="ELIGIBLE">Eligible for Aid</option>
+                <option value="NOT_ELIGIBLE">Not Eligible</option>
+              </select>
             </div>
 
             {/* Data Table */}
@@ -415,22 +420,24 @@ export function DashboardClient({
                             {row.hasHardshipLetter ? (
                               row.documentAnomaly ? (
                                 <span
-                                  className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-700"
-                                  title="Declared SKTM but no supporting file uploaded"
+                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20"
+                                  title="Declared SKTM but no supporting file attached"
                                 >
-                                  <AlertTriangle className="h-3 w-3" />
+                                  <AlertTriangle className="h-3 w-3 shrink-0" />
                                   SKTM Missing
                                 </span>
                               ) : (
-                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700">
+                                <span className="inline-flex items-center whitespace-nowrap rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
                                   SKTM Attached
                                 </span>
                               )
                             ) : (
-                              <span className="text-slate-400">No SKTM</span>
+                              <span className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500 ring-1 ring-inset ring-slate-500/15">
+                                No SKTM
+                              </span>
                             )}
                             {row.hasAidCard && (
-                              <span className="rounded bg-blue-50 px-1.5 py-0.5 font-medium text-blue-700">
+                              <span className="inline-flex items-center whitespace-nowrap rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
                                 KIP
                               </span>
                             )}
@@ -464,9 +471,11 @@ export function DashboardClient({
                           <button
                             type="button"
                             onClick={() => setSelectedId(row.id)}
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                            aria-label={`Review ${row.fullName}`}
+                            className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                           >
-                            Review / Process
+                            Review
+                            <ChevronRight className="h-3.5 w-3.5" />
                           </button>
                         </td>
                       </tr>
