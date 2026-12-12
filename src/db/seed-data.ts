@@ -19,40 +19,40 @@ function createRng(seed: number) {
 }
 
 const FIRST_NAMES = [
-  "Alex", "Alyssa", "Benjamin", "Chloe", "Daniel", "Diana", "Ethan", "Emma",
-  "Felix", "Grace", "Hannah", "Henry", "Iris", "Isaac", "Julia", "Kevin",
-  "Liam", "Maya", "Nathan", "Nora", "Oliver", "Olivia", "Peter", "Rachel",
-  "Ryan", "Sarah", "Samuel", "Sophia", "Thomas", "Zoe", "Lucas", "Clara",
-  "Marcus", "Elena", "Adrian", "Lauren", "Julian", "Naomi", "Victor", "Claire",
+  "Aditya", "Ahmad", "Aisyah", "Andi", "Anisa", "Arief", "Bagus", "Bayu",
+  "Budi", "Citra", "Dedi", "Dewi", "Dian", "Dimas", "Eka", "Fajar",
+  "Farhan", "Fitri", "Galih", "Gita", "Hadi", "Hana", "Hendra", "Ilham",
+  "Indah", "Intan", "Maya", "Muhammad", "Nadia", "Naufal", "Nurul", "Putri",
+  "Rafi", "Rahmat", "Rina", "Rizky", "Sari", "Siti", "Wahyu", "Yusuf",
 ];
 
 const LAST_NAMES = [
-  "Anderson", "Brooks", "Carter", "Davis", "Edwards", "Foster", "Garcia",
-  "Harris", "Jenkins", "Kim", "Lewis", "Martin", "Nelson", "Olsen",
-  "Parker", "Quinn", "Roberts", "Scott", "Taylor", "Turner",
-  "Walker", "White", "Wilson", "Wright", "Young", "Adams",
+  "Pratama", "Saputra", "Wijaya", "Santoso", "Hidayat", "Kusuma", "Nugroho",
+  "Permana", "Ramadhan", "Setiawan", "Siregar", "Susanto", "Utomo", "Wibowo",
+  "Yulianto", "Hakim", "Fauzi", "Maulana", "Firmansyah", "Kurniawan",
+  "Rahmawati", "Lestari", "Puspita", "Anggraini", "Ningsih",
 ];
 
 const STREETS = [
-  "Oak Street", "Maple Avenue", "Cedar Lane", "Pine Road",
-  "Elm Street", "Willow Drive", "Birch Court", "Sunset Boulevard",
-  "Parkway Avenue", "River Road", "Meadow Lane", "Hillside Drive",
+  "Jl. Merdeka", "Jl. Sudirman", "Jl. Ahmad Yani", "Jl. Diponegoro",
+  "Jl. Kartini", "Jl. Pemuda", "Jl. Melati", "Jl. Mawar",
+  "Jl. Kenanga", "Jl. Flamboyan", "Jl. Cempaka", "Jl. Veteran",
 ];
 
 const DISTRICTS = [
-  "Northside", "Westbrook", "Greenfield", "Oakwood",
-  "Riverview", "Sunnyvale", "Maplewood", "Eastgate",
+  "Kec. Coblong", "Kec. Sukajadi", "Kec. Cicendo", "Kec. Antapani",
+  "Kec. Cibeunying", "Kec. Buahbatu", "Kec. Regol", "Kec. Lengkong",
 ];
 
 const ASSESSORS = [
-  "Dr. Hendra Brooks, M.Ed",
-  "Sarah Mitchell, B.Ed",
-  "Robert Carter, M.Pd",
+  "Drs. Hendra Wijaya, M.Pd",
+  "Siti Rahmawati, S.Pd",
+  "Budi Santoso, M.Pd",
 ];
 const SURVEYORS = [
-  "Survey Team A (Alex)",
+  "Survey Team A (Rizky)",
   "Survey Team B (Rina)",
-  "Survey Team C (David)",
+  "Survey Team C (Dedi)",
 ];
 
 export function generateDummyApplications(count = 1050): NewApplicationRow[] {
@@ -72,7 +72,7 @@ export function generateDummyApplications(count = 1050): NewApplicationRow[] {
     const grade = GRADE_OPTIONS[i % GRADE_OPTIONS.length];
     const street = STREETS[Math.floor(rand() * STREETS.length)];
     const district = DISTRICTS[Math.floor(rand() * DISTRICTS.length)];
-    const address = `${Math.floor(rand() * 140) + 1} ${street}, Unit ${Math.floor(rand() * 8) + 1}, ${district}`;
+    const address = `${street} No. ${Math.floor(rand() * 140) + 1}, RT 0${Math.floor(rand() * 8) + 1}/RW 0${Math.floor(rand() * 6) + 1}, ${district}`;
     const phoneNumber = `08${String(1200000000 + Math.floor(rand() * 8799999999)).slice(0, 10)}`;
 
     // Realistic socioeconomic distribution: ~35% low income, ~40% middle-low, ~25% higher

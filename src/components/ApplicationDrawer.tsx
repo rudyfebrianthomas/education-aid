@@ -43,12 +43,12 @@ export function ApplicationDrawer({
     "PROCEED_TO_SURVEY" | "NEEDS_VERIFICATION" | "REJECTED_INITIAL"
   >("PROCEED_TO_SURVEY");
   const [documentsVerified, setDocumentsVerified] = useState(false);
-  const [reviewedBy, setReviewedBy] = useState("Sarah Mitchell, B.Ed");
+  const [reviewedBy, setReviewedBy] = useState("Siti Rahmawati, S.Pd");
   const [assessorNotes, setAssessorNotes] = useState("");
   const [savingReview, setSavingReview] = useState(false);
 
   // Survey form state
-  const [surveyor, setSurveyor] = useState("Survey Team A (Alex)");
+  const [surveyor, setSurveyor] = useState("Survey Team A (Rizky)");
   const [surveyScore, setSurveyScore] = useState("4");
   const [conditionMatches, setConditionMatches] = useState(true);
   const [surveyNotes, setSurveyNotes] = useState("");
