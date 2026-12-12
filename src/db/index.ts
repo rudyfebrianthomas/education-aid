@@ -12,6 +12,19 @@ const globalForDb = globalThis as unknown as {
 };
 
 function getDatabaseUrl(): string {
+  const envUrl =
+    process.env.TURSO_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim();
+  if (envUrl) {
+    return envUrl;
+  }
+
+  if (process.env.VERCEL) {
+    if (!fs.existsSync("/tmp")) {
+      fs.mkdirSync("/tmp", { recursive: true });
+    }
+    return "file:/tmp/education-aid.db";
+  }
+
   const dataDir = path.join(process.cwd(), "data");
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
@@ -21,8 +34,10 @@ function getDatabaseUrl(): string {
 
 function getClient(): Client {
   if (!globalForDb.libsqlClient) {
+    const authToken = process.env.TURSO_AUTH_TOKEN?.trim();
     globalForDb.libsqlClient = createClient({
       url: getDatabaseUrl(),
+      ...(authToken ? { authToken } : {}),
     });
   }
   return globalForDb.libsqlClient;
