@@ -1,4 +1,4 @@
-# EduAid (bantuan-pendidikan)
+# EduAid (`education-aid`)
 
 Fullstack Next.js and SQLite web application that automates student financial aid intake, document validation, and deterministic pre-survey scoring for schools managing 1,000+ students. Runs locally with zero external services and auto-seeds 1,050 synthetic student applications on first boot.
 
