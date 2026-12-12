@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "../constants";
-import { getDefaultReviewAction } from "../format";
+import { getDefaultFinalDecision, getDefaultReviewAction } from "../format";
 import {
   applicationInputSchema,
   assessorReviewSchema,
@@ -114,5 +114,31 @@ describe("Schema validation", () => {
         systemRecommendation: "RECOMMENDED_FOR_SURVEY",
       })
     ).toBe("PROCEED_TO_SURVEY");
+  });
+
+  it("defaults pending finalDecision to NOT_ELIGIBLE on field mismatch or low survey score", () => {
+    expect(
+      getDefaultFinalDecision({
+        finalDecision: "PENDING",
+        conditionMatches: false,
+        surveyScore: 4,
+      })
+    ).toBe("NOT_ELIGIBLE");
+
+    expect(
+      getDefaultFinalDecision({
+        finalDecision: "PENDING",
+        conditionMatches: true,
+        surveyScore: 2,
+      })
+    ).toBe("NOT_ELIGIBLE");
+
+    expect(
+      getDefaultFinalDecision({
+        finalDecision: "PENDING",
+        conditionMatches: true,
+        surveyScore: 4,
+      })
+    ).toBe("ELIGIBLE");
   });
 });

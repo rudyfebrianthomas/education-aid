@@ -17,6 +17,7 @@ import {
 } from "@/lib/constants";
 import {
   formatCurrency,
+  getDefaultFinalDecision,
   getDefaultReviewAction,
   labelFamilyCondition,
   labelHousingStatus,
@@ -92,9 +93,7 @@ export function ApplicationDrawer({
     if (app.surveyScore) setSurveyScore(String(app.surveyScore));
     if (app.conditionMatches !== null) setConditionMatches(app.conditionMatches);
     setSurveyNotes(app.surveyNotes ?? "");
-    setFinalDecision(
-      app.finalDecision === "NOT_ELIGIBLE" ? "NOT_ELIGIBLE" : "ELIGIBLE"
-    );
+    setFinalDecision(getDefaultFinalDecision(app));
   }
 
   async function loadDetail(id: number) {
@@ -695,6 +694,38 @@ export function ApplicationDrawer({
                   disabled={item.workflowStatus !== "SURVEY_COMPLETED"}
                   className="space-y-3"
                 >
+                  {item.workflowStatus === "SURVEY_COMPLETED" && (
+                    <div
+                      className={`rounded-lg px-3 py-2 text-xs ${
+                        item.conditionMatches === false
+                          ? "border border-amber-200 bg-amber-50 text-amber-900"
+                          : "border border-emerald-200 bg-white text-slate-700"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
+                        <span>
+                          Survey Result: Score {item.surveyScore ?? "-"}/5
+                        </span>
+                        <span
+                          className={
+                            item.conditionMatches === false
+                              ? "text-amber-800"
+                              : "text-emerald-700"
+                          }
+                        >
+                          {item.conditionMatches === false
+                            ? "Field Mismatch Flagged"
+                            : "Verified Match with SKTM"}
+                        </span>
+                      </div>
+                      {item.conditionMatches === false && (
+                        <p className="mt-1 text-[11px] text-amber-800">
+                          Field observations did not match the submitted application or SKTM. Recommended: Not Eligible.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-[200px] flex-1">
                       <label className="mb-1 block text-xs font-medium text-slate-600">
