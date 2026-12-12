@@ -72,7 +72,7 @@ npm run seed:reset  # Wipe and re-seed 1,050 synthetic records
 
 ## Assumptions, Limitations & Next Steps
 
-- **Document Simulation**: Supporting files (SKTM PDF/JPG) capture filename and byte size only without external OCR or government registry verification.
+- **Document Simulation**: Supporting SKTM attachments are simulated via a checkbox generating synthetic filename and byte-size metadata without file uploads or external registry verification.
 - **No Authentication**: Endpoints run without login or RBAC middleware for rapid local demonstration; production deployment should add session authentication and role checks on review/survey mutations.
 - **Local SQLite**: Single-file SQLite fits local demos and 1,000+ school records; multi-campus or concurrent writes should point `DATABASE_URL` to a managed Turso/libSQL or PostgreSQL instance.
 
