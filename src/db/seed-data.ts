@@ -1,7 +1,9 @@
 import {
+  ASSESSOR_OPTIONS,
   FamilyCondition,
   GRADE_OPTIONS,
   HousingStatus,
+  SURVEYOR_OPTIONS,
   WorkflowStatus,
 } from "@/lib/constants";
 import { calculateInitialScore } from "@/lib/scoring";
@@ -44,16 +46,8 @@ const DISTRICTS = [
   "Kec. Cibeunying", "Kec. Buahbatu", "Kec. Regol", "Kec. Lengkong",
 ];
 
-const ASSESSORS = [
-  "Drs. Hendra Wijaya, M.Pd",
-  "Siti Rahmawati, S.Pd",
-  "Budi Santoso, M.Pd",
-];
-const SURVEYORS = [
-  "Survey Team A (Rizky)",
-  "Survey Team B (Rina)",
-  "Survey Team C (Dedi)",
-];
+const ASSESSORS = ASSESSOR_OPTIONS;
+const SURVEYORS = SURVEYOR_OPTIONS;
 
 export function generateDummyApplications(count = 1050): NewApplicationRow[] {
   const rand = createRng(20261212);

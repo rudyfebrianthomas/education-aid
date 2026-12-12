@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "./constants";
 
 export const housingStatusEnum = z.enum([
   "uninhabitable",
@@ -69,7 +70,9 @@ export const assessorReviewSchema = z
     ]),
     documentsVerified: z.boolean(),
     assessorNotes: z.string().trim().max(500).optional().default(""),
-    reviewedBy: z.string().trim().min(2, "Assessor name is required").max(80),
+    reviewedBy: z.enum(ASSESSOR_OPTIONS, {
+      message: "Please select a registered assessor",
+    }),
     isOverride: z.boolean().default(false),
   })
   .refine(
@@ -84,7 +87,9 @@ export const assessorReviewSchema = z
 export type AssessorReviewInput = z.infer<typeof assessorReviewSchema>;
 
 export const surveyResultSchema = z.object({
-  surveyor: z.string().trim().min(2, "Surveyor name is required").max(80),
+  surveyor: z.enum(SURVEYOR_OPTIONS, {
+    message: "Please select a registered survey officer",
+  }),
   surveyScore: z.coerce
     .number()
     .int()

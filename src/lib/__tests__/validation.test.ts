@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "../constants";
 import {
   applicationInputSchema,
   assessorReviewSchema,
@@ -30,7 +31,7 @@ describe("Schema validation", () => {
       action: "PROCEED_TO_SURVEY",
       documentsVerified: true,
       assessorNotes: "",
-      reviewedBy: "Assessor 1",
+      reviewedBy: ASSESSOR_OPTIONS[0],
       isOverride: true,
     });
     expect(invalidOverride.success).toBe(false);
@@ -39,20 +40,37 @@ describe("Schema validation", () => {
       action: "PROCEED_TO_SURVEY",
       documentsVerified: true,
       assessorNotes: "Homeroom teacher confirmed urgent household hardship.",
-      reviewedBy: "Assessor 1",
+      reviewedBy: ASSESSOR_OPTIONS[0],
       isOverride: true,
     });
     expect(validOverride.success).toBe(true);
+
+    const unregisteredAssessor = assessorReviewSchema.safeParse({
+      action: "PROCEED_TO_SURVEY",
+      documentsVerified: true,
+      assessorNotes: "",
+      reviewedBy: "testing, S.pd",
+      isOverride: false,
+    });
+    expect(unregisteredAssessor.success).toBe(false);
   });
 
   it("validates home survey results independently from final decision", () => {
     const validSurvey = surveyResultSchema.safeParse({
-      surveyor: "Survey Team A (Rizky)",
+      surveyor: SURVEYOR_OPTIONS[0],
       surveyScore: 4,
       conditionMatches: true,
       surveyNotes: "Housing condition matches submitted application.",
     });
     expect(validSurvey.success).toBe(true);
+
+    const unregisteredSurveyor = surveyResultSchema.safeParse({
+      surveyor: "testing, S.pd",
+      surveyScore: 4,
+      conditionMatches: true,
+      surveyNotes: "Housing condition matches submitted application.",
+    });
+    expect(unregisteredSurveyor.success).toBe(false);
 
     const shortNotes = surveyResultSchema.safeParse({
       surveyor: "Survey Team A (Rizky)",

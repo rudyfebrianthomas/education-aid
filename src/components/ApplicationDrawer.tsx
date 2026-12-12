@@ -10,7 +10,11 @@ import {
   X,
 } from "lucide-react";
 import type { ApplicationRow } from "@/db/schema";
-import { SCORING_CRITERIA_META } from "@/lib/constants";
+import {
+  ASSESSOR_OPTIONS,
+  SCORING_CRITERIA_META,
+  SURVEYOR_OPTIONS,
+} from "@/lib/constants";
 import {
   formatCurrency,
   labelFamilyCondition,
@@ -43,13 +47,13 @@ export function ApplicationDrawer({
     "PROCEED_TO_SURVEY" | "NEEDS_VERIFICATION" | "REJECTED_INITIAL"
   >("PROCEED_TO_SURVEY");
   const [documentsVerified, setDocumentsVerified] = useState(false);
-  const [reviewedBy, setReviewedBy] = useState("Siti Rahmawati, S.Pd");
+  const [reviewedBy, setReviewedBy] = useState<string>(ASSESSOR_OPTIONS[0]);
   const [assessorNotes, setAssessorNotes] = useState("");
   const [savingReview, setSavingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
   // Survey form state
-  const [surveyor, setSurveyor] = useState("Survey Team A (Rizky)");
+  const [surveyor, setSurveyor] = useState<string>(SURVEYOR_OPTIONS[0]);
   const [surveyScore, setSurveyScore] = useState("4");
   const [conditionMatches, setConditionMatches] = useState(true);
   const [surveyNotes, setSurveyNotes] = useState("");
@@ -70,7 +74,12 @@ export function ApplicationDrawer({
 
     setDocumentsVerified(app.documentsVerified);
     setAssessorNotes(app.assessorNotes ?? "");
-    if (app.reviewedBy) setReviewedBy(app.reviewedBy);
+    if (
+      app.reviewedBy &&
+      (ASSESSOR_OPTIONS as readonly string[]).includes(app.reviewedBy)
+    ) {
+      setReviewedBy(app.reviewedBy);
+    }
     setReviewAction(
       app.workflowStatus === "REJECTED_INITIAL"
         ? "REJECTED_INITIAL"
@@ -84,7 +93,12 @@ export function ApplicationDrawer({
               : "NEEDS_VERIFICATION"
     );
 
-    if (app.surveyor) setSurveyor(app.surveyor);
+    if (
+      app.surveyor &&
+      (SURVEYOR_OPTIONS as readonly string[]).includes(app.surveyor)
+    ) {
+      setSurveyor(app.surveyor);
+    }
     if (app.surveyScore) setSurveyScore(String(app.surveyScore));
     if (app.conditionMatches !== null) setConditionMatches(app.conditionMatches);
     setSurveyNotes(app.surveyNotes ?? "");
@@ -157,10 +171,6 @@ export function ApplicationDrawer({
   async function handleSaveReview(e: React.FormEvent) {
     e.preventDefault();
     if (!item) return;
-    if (reviewedBy.trim().length < 2) {
-      setReviewError("Assessor name must be at least 2 characters.");
-      return;
-    }
     if (isSystemMismatch && assessorNotes.trim().length < 5) {
       setReviewError(
         "A reason of at least 5 characters is required when overriding the system recommendation."
@@ -204,10 +214,6 @@ export function ApplicationDrawer({
   async function handleSaveSurvey(e: React.FormEvent) {
     e.preventDefault();
     if (!item) return;
-    if (surveyor.trim().length < 2) {
-      setSurveyError("Survey officer name must be at least 2 characters.");
-      return;
-    }
     if (surveyNotes.trim().length < 5) {
       setSurveyError("Home survey field notes must be at least 5 characters.");
       return;
@@ -497,15 +503,17 @@ export function ApplicationDrawer({
                     <label className="mb-1 block text-xs font-medium text-slate-600">
                       Assessor / Reviewer Name
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={reviewedBy}
                       onChange={(e) => setReviewedBy(e.target.value)}
-                      minLength={2}
-                      maxLength={80}
-                      required
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
-                    />
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                    >
+                      {ASSESSOR_OPTIONS.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
@@ -582,15 +590,17 @@ export function ApplicationDrawer({
                       <label className="mb-1 block text-xs font-medium text-slate-600">
                         Survey Officer
                       </label>
-                      <input
-                        type="text"
+                      <select
                         value={surveyor}
                         onChange={(e) => setSurveyor(e.target.value)}
-                        minLength={2}
-                        maxLength={80}
-                        required
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                      />
+                      >
+                        {SURVEYOR_OPTIONS.map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-600">

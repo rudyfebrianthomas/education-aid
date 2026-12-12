@@ -87,6 +87,18 @@ export const GRADE_OPTIONS = [
   "12-IPS-2",
 ] as const;
 
+export const ASSESSOR_OPTIONS = [
+  "Drs. Hendra Wijaya, M.Pd",
+  "Siti Rahmawati, S.Pd",
+  "Budi Santoso, M.Pd",
+] as const;
+
+export const SURVEYOR_OPTIONS = [
+  "Survey Team A (Rizky)",
+  "Survey Team B (Rina)",
+  "Survey Team C (Dedi)",
+] as const;
+
 export const RECOMMENDATION_LABELS: Record<SystemRecommendation, string> = {
   RECOMMENDED_FOR_SURVEY: "Recommended for Survey",
   NEEDS_VERIFICATION: "Needs Manual Verification",
