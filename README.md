@@ -132,6 +132,6 @@ src/
     schema.ts                  # Drizzle table definition and row types
     seed-data.ts               # Deterministic 1,050-row synthetic generator
     seed.ts                    # Optional CLI seeding entrypoint
-  hooks/                       # Client state hooks for list and detail drawer
+  hooks/                       # Client state hooks for list, intake form, and detail drawer
   lib/                         # Scoring, Zod validation, formatting, constants, unit tests
 ```

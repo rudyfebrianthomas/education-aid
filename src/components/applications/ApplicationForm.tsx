@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { CheckCircle2, FileText, Shuffle } from "lucide-react";
+import { useApplicationForm } from "@/hooks/useApplicationForm";
 import {
   FAMILY_CONDITION,
   HOUSING_STATUS,
   type FamilyCondition,
   type HousingStatus,
 } from "@/lib/constants";
-import { generateDummyApplicantDraft } from "@/lib/dummy-application";
 import { FORM_INPUT_CLASS } from "../ui/styles";
 import { GradeCombobox } from "./GradeCombobox";
 
@@ -16,105 +15,17 @@ interface ApplicationFormProps {
   onSuccess: () => void;
 }
 
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="mt-1 text-xs text-rose-600">{message}</p>;
+}
+
 export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
-  const [studentId, setStudentId] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [grade, setGrade] = useState("");
-  const [address, setAddress] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [parentIncome, setParentIncome] = useState("1200000");
-  const [dependentsCount, setDependentsCount] = useState("4");
-  const [housingStatus, setHousingStatus] = useState<HousingStatus>("rented");
-  const [familyCondition, setFamilyCondition] =
-    useState<FamilyCondition>("complete");
-  const [hasHardshipLetter, setHasHardshipLetter] = useState(true);
-  const [hasSimulatedSktmFile, setHasSimulatedSktmFile] = useState(true);
-  const [hasAidCard, setHasAidCard] = useState(false);
-
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-  const [createdBanner, setCreatedBanner] = useState<string | null>(null);
-
-  const simulatedFileName =
-    hasHardshipLetter && hasSimulatedSktmFile
-      ? `SKTM_${studentId.trim() || "SIMULATED"}.pdf`
-      : null;
-
-  function fillRandomData() {
-    const draft = generateDummyApplicantDraft();
-    setStudentId(draft.studentId);
-    setFullName(draft.fullName);
-    setGrade(draft.grade);
-    setAddress(draft.address);
-    setPhoneNumber(draft.phoneNumber);
-    setParentIncome(String(draft.parentIncome));
-    setDependentsCount(String(draft.dependentsCount));
-    setHousingStatus(draft.housingStatus);
-    setFamilyCondition(draft.familyCondition);
-    setHasHardshipLetter(draft.hasHardshipLetter);
-    setHasSimulatedSktmFile(Boolean(draft.hardshipFileName));
-    setHasAidCard(draft.hasAidCard);
-    setErrorMsg(null);
-    setFieldErrors({});
-    setCreatedBanner(null);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    setErrorMsg(null);
-    setFieldErrors({});
-    setCreatedBanner(null);
-
-    try {
-      const res = await fetch("/api/applications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          studentId,
-          fullName,
-          grade,
-          address,
-          phoneNumber,
-          parentIncome: Number(parentIncome),
-          dependentsCount: Number(dependentsCount),
-          housingStatus,
-          familyCondition,
-          hasHardshipLetter,
-          hardshipFileName: simulatedFileName,
-          hardshipFileSize: simulatedFileName ? 198400 : null,
-          hasAidCard,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error ?? "Failed to save application.");
-        if (data.issues) setFieldErrors(data.issues);
-        return;
-      }
-
-      setCreatedBanner(
-        `Application for ${data.application.fullName} (${data.application.studentId}) saved with initial score ${data.scoring.totalScore}/100.`
-      );
-      setStudentId("");
-      setFullName("");
-      setGrade("");
-      setAddress("");
-      setPhoneNumber("");
-      setHasSimulatedSktmFile(true);
-      onSuccess();
-    } catch {
-      setErrorMsg("Connection failed while submitting application.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const form = useApplicationForm(onSuccess);
 
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={form.handleSubmit}
       className="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -123,12 +34,12 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             Financial Aid Application Form
           </h2>
           <p className="text-sm text-slate-500">
-            Automatically validated and scored before the home survey stage.
+            Automatically validated and scored before the home survey.
           </p>
         </div>
         <button
           type="button"
-          onClick={fillRandomData}
+          onClick={form.fillRandomData}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
         >
           <Shuffle className="size-3.5" />
@@ -136,16 +47,16 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
         </button>
       </div>
 
-      {errorMsg && (
+      {form.errorMsg && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {errorMsg}
+          {form.errorMsg}
         </div>
       )}
 
-      {createdBanner && (
+      {form.createdBanner && (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <CheckCircle2 className="size-4 shrink-0" />
-          <span>{createdBanner}</span>
+          <span>{form.createdBanner}</span>
         </div>
       )}
 
@@ -156,18 +67,14 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           </label>
           <input
             type="text"
-            value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
+            value={form.studentId}
+            onChange={(e) => form.setStudentId(e.target.value)}
             placeholder="0081234567"
             maxLength={10}
             required
             className={`${FORM_INPUT_CLASS} font-mono`}
           />
-          {fieldErrors.studentId && (
-            <p className="mt-1 text-xs text-rose-600">
-              {fieldErrors.studentId[0]}
-            </p>
-          )}
+          <FieldError message={form.fieldErrors.studentId?.[0]} />
         </div>
 
         <div>
@@ -176,23 +83,19 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           </label>
           <input
             type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            value={form.fullName}
+            onChange={(e) => form.setFullName(e.target.value)}
             placeholder="Full name as on report card"
             required
             className={FORM_INPUT_CLASS}
           />
-          {fieldErrors.fullName && (
-            <p className="mt-1 text-xs text-rose-600">
-              {fieldErrors.fullName[0]}
-            </p>
-          )}
+          <FieldError message={form.fieldErrors.fullName?.[0]} />
         </div>
 
         <GradeCombobox
-          value={grade}
-          onChange={setGrade}
-          error={fieldErrors.grade?.[0]}
+          value={form.grade}
+          onChange={form.setGrade}
+          error={form.fieldErrors.grade?.[0]}
         />
 
         <div>
@@ -201,17 +104,13 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           </label>
           <input
             type="text"
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
+            value={form.phoneNumber}
+            onChange={(e) => form.setPhoneNumber(e.target.value)}
             placeholder="081234567890"
             required
             className={`${FORM_INPUT_CLASS} font-mono`}
           />
-          {fieldErrors.phoneNumber && (
-            <p className="mt-1 text-xs text-rose-600">
-              {fieldErrors.phoneNumber[0]}
-            </p>
-          )}
+          <FieldError message={form.fieldErrors.phoneNumber?.[0]} />
         </div>
 
         <div className="sm:col-span-2">
@@ -220,17 +119,13 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           </label>
           <input
             type="text"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
+            value={form.address}
+            onChange={(e) => form.setAddress(e.target.value)}
             placeholder="Street, House/Unit No., District"
             required
             className={FORM_INPUT_CLASS}
           />
-          {fieldErrors.address && (
-            <p className="mt-1 text-xs text-rose-600">
-              {fieldErrors.address[0]}
-            </p>
-          )}
+          <FieldError message={form.fieldErrors.address?.[0]} />
         </div>
 
         <div>
@@ -245,24 +140,22 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               type="text"
               inputMode="numeric"
               value={
-                parentIncome === ""
+                form.parentIncome === ""
                   ? ""
-                  : Number(parentIncome).toLocaleString("en-US")
+                  : Number(form.parentIncome).toLocaleString("en-US")
               }
               onChange={(e) => {
                 const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
-                setParentIncome(digits === "" ? "" : String(Number(digits)));
+                form.setParentIncome(
+                  digits === "" ? "" : String(Number(digits))
+                );
               }}
               placeholder="0"
               required
               className={`${FORM_INPUT_CLASS} pl-11 font-mono`}
             />
           </div>
-          {fieldErrors.parentIncome && (
-            <p className="mt-1 text-xs text-rose-600">
-              {fieldErrors.parentIncome[0]}
-            </p>
-          )}
+          <FieldError message={form.fieldErrors.parentIncome?.[0]} />
         </div>
 
         <div>
@@ -273,16 +166,12 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             type="number"
             min={1}
             max={20}
-            value={dependentsCount}
-            onChange={(e) => setDependentsCount(e.target.value)}
+            value={form.dependentsCount}
+            onChange={(e) => form.setDependentsCount(e.target.value)}
             required
             className={`${FORM_INPUT_CLASS} font-mono`}
           />
-          {fieldErrors.dependentsCount && (
-            <p className="mt-1 text-xs text-rose-600">
-              {fieldErrors.dependentsCount[0]}
-            </p>
-          )}
+          <FieldError message={form.fieldErrors.dependentsCount?.[0]} />
         </div>
 
         <div>
@@ -290,8 +179,10 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             Housing Status *
           </label>
           <select
-            value={housingStatus}
-            onChange={(e) => setHousingStatus(e.target.value as HousingStatus)}
+            value={form.housingStatus}
+            onChange={(e) =>
+              form.setHousingStatus(e.target.value as HousingStatus)
+            }
             className={FORM_INPUT_CLASS}
           >
             {HOUSING_STATUS.map((item) => (
@@ -307,9 +198,9 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             Family Condition *
           </label>
           <select
-            value={familyCondition}
+            value={form.familyCondition}
             onChange={(e) =>
-              setFamilyCondition(e.target.value as FamilyCondition)
+              form.setFamilyCondition(e.target.value as FamilyCondition)
             }
             className={FORM_INPUT_CLASS}
           >
@@ -327,10 +218,10 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
             <input
               type="checkbox"
-              checked={hasHardshipLetter}
+              checked={form.hasHardshipLetter}
               onChange={(e) => {
-                setHasHardshipLetter(e.target.checked);
-                setHasSimulatedSktmFile(e.target.checked);
+                form.setHasHardshipLetter(e.target.checked);
+                form.setHasSimulatedSktmFile(e.target.checked);
               }}
               className="size-4 rounded-sm border-slate-300 text-blue-600"
             />
@@ -340,30 +231,30 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
             <input
               type="checkbox"
-              checked={hasAidCard}
-              onChange={(e) => setHasAidCard(e.target.checked)}
+              checked={form.hasAidCard}
+              onChange={(e) => form.setHasAidCard(e.target.checked)}
               className="size-4 rounded-sm border-slate-300 text-blue-600"
             />
             Has Government Aid Card (KIP / PKH)
           </label>
         </div>
 
-        {hasHardshipLetter && (
+        {form.hasHardshipLetter && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
             <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
               <input
                 type="checkbox"
-                checked={hasSimulatedSktmFile}
-                onChange={(e) => setHasSimulatedSktmFile(e.target.checked)}
+                checked={form.hasSimulatedSktmFile}
+                onChange={(e) => form.setHasSimulatedSktmFile(e.target.checked)}
                 className="size-4 rounded-sm border-slate-300 text-blue-600"
               />
               SKTM Document Attached (Simulated)
             </label>
 
-            {simulatedFileName ? (
+            {form.simulatedFileName ? (
               <div className="flex items-center gap-1.5 text-xs text-emerald-700">
                 <FileText className="size-3.5" />
-                <span className="font-mono">{simulatedFileName}</span>
+                <span className="font-mono">{form.simulatedFileName}</span>
               </div>
             ) : (
               <span className="text-xs text-amber-700">
@@ -377,10 +268,12 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={submitting}
+          disabled={form.submitting}
           className="cursor-pointer rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {submitting ? "Saving & Calculating Score..." : "Submit Application"}
+          {form.submitting
+            ? "Saving & Calculating Score..."
+            : "Submit Application"}
         </button>
       </div>
     </form>

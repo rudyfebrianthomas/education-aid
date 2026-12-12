@@ -28,7 +28,7 @@ export type WorkflowStatus =
 
 export type FinalDecision = "PENDING" | "ELIGIBLE" | "NOT_ELIGIBLE";
 
-export const SCORING_WEIGHTS = {
+const SCORING_WEIGHTS = {
   incomePerCapita: 40,
   hardshipAndAidCard: 25,
   dependents: 15,

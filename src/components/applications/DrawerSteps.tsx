@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CheckCircle2 } from "lucide-react";
 import type { ApplicationRow } from "@/db/schema";
 import type { ReviewAction } from "@/hooks/useApplicationDetail";
@@ -42,6 +43,72 @@ interface DrawerStepsProps {
   onSaveDecision: (e: React.FormEvent) => void;
 }
 
+interface StepCardProps {
+  step: number;
+  title: string;
+  enabled?: boolean;
+  statusText?: string;
+  lockedText?: string;
+  onSubmit: (e: React.FormEvent) => void;
+  children: ReactNode;
+}
+
+function StepCard({
+  step,
+  title,
+  enabled = true,
+  statusText,
+  lockedText,
+  onSubmit,
+  children,
+}: StepCardProps) {
+  return (
+    <form
+      onSubmit={onSubmit}
+      className={`space-y-3.5 rounded-xl border p-4 ${
+        enabled
+          ? "border-slate-200 bg-white"
+          : "border-slate-200/80 bg-slate-50/70 opacity-60"
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+              enabled
+                ? "bg-slate-900 text-white"
+                : "bg-slate-200 text-slate-500"
+            }`}
+          >
+            {step}
+          </span>
+          <h4 className="text-sm font-semibold text-slate-900">{title}</h4>
+        </div>
+        {statusText ? (
+          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+            {statusText}
+          </span>
+        ) : !enabled && lockedText ? (
+          <span className="text-[11px] font-medium text-slate-500">
+            {lockedText}
+          </span>
+        ) : null}
+      </div>
+
+      {children}
+    </form>
+  );
+}
+
+function StepError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+      {message}
+    </p>
+  );
+}
+
 export function DrawerSteps(props: DrawerStepsProps) {
   const { item } = props;
   const isSurveyEnabled =
@@ -51,26 +118,12 @@ export function DrawerSteps(props: DrawerStepsProps) {
 
   return (
     <>
-      <form
+      <StepCard
+        step={1}
+        title="Operator Check & Initial Assessment"
+        statusText={item.reviewedAt ? "Reviewed" : undefined}
         onSubmit={props.onSaveReview}
-        className="space-y-3.5 rounded-xl border border-slate-200 bg-white p-4"
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
-              1
-            </span>
-            <h4 className="text-sm font-semibold text-slate-900">
-              Operator Check &amp; Initial Assessment
-            </h4>
-          </div>
-          {item.reviewedAt && (
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-              Reviewed
-            </span>
-          )}
-        </div>
-
         <label className="flex items-start gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50/70 p-2.5 text-xs font-medium text-slate-700">
           <input
             type="checkbox"
@@ -89,7 +142,7 @@ export function DrawerSteps(props: DrawerStepsProps) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">
-              Initial Stage Decision
+              Initial Assessment Decision
             </label>
             <select
               value={props.reviewAction}
@@ -143,11 +196,7 @@ export function DrawerSteps(props: DrawerStepsProps) {
           />
         </div>
 
-        {props.reviewError && (
-          <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-            {props.reviewError}
-          </p>
-        )}
+        <StepError message={props.reviewError} />
 
         <div className="flex justify-end">
           <button
@@ -158,42 +207,18 @@ export function DrawerSteps(props: DrawerStepsProps) {
             {props.savingReview ? "Saving..." : "Save Assessor Decision"}
           </button>
         </div>
-      </form>
+      </StepCard>
 
-      <form
+      <StepCard
+        step={2}
+        title="Home Survey"
+        enabled={isSurveyEnabled}
+        statusText={
+          item.workflowStatus === "SURVEY_COMPLETED" ? "Completed" : undefined
+        }
+        lockedText="Locked until approved in Step 1"
         onSubmit={props.onSaveSurvey}
-        className={`space-y-3.5 rounded-xl border p-4 ${
-          isSurveyEnabled
-            ? "border-slate-200 bg-white"
-            : "border-slate-200/80 bg-slate-50/70 opacity-60"
-        }`}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
-                isSurveyEnabled
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-200 text-slate-500"
-              }`}
-            >
-              2
-            </span>
-            <h4 className="text-sm font-semibold text-slate-900">
-              Home Survey
-            </h4>
-          </div>
-          {item.workflowStatus === "SURVEY_COMPLETED" ? (
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-              Completed
-            </span>
-          ) : !isSurveyEnabled ? (
-            <span className="text-[11px] font-medium text-slate-500">
-              Locked until approved in Step 1
-            </span>
-          ) : null}
-        </div>
-
         <fieldset disabled={!isSurveyEnabled} className="space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -246,11 +271,7 @@ export function DrawerSteps(props: DrawerStepsProps) {
             />
           </div>
 
-          {props.surveyError && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-              {props.surveyError}
-            </p>
-          )}
+          <StepError message={props.surveyError} />
 
           <div className="flex justify-end">
             <button
@@ -262,38 +283,15 @@ export function DrawerSteps(props: DrawerStepsProps) {
             </button>
           </div>
         </fieldset>
-      </form>
+      </StepCard>
 
-      <form
+      <StepCard
+        step={3}
+        title="Final Eligibility Decision"
+        enabled={isDecisionEnabled}
+        lockedText="Locked until Step 2 saved"
         onSubmit={props.onSaveDecision}
-        className={`space-y-3.5 rounded-xl border p-4 ${
-          isDecisionEnabled
-            ? "border-slate-200 bg-white"
-            : "border-slate-200/80 bg-slate-50/70 opacity-60"
-        }`}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
-                isDecisionEnabled
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-200 text-slate-500"
-              }`}
-            >
-              3
-            </span>
-            <h4 className="text-sm font-semibold text-slate-900">
-              Final Eligibility Decision
-            </h4>
-          </div>
-          {!isDecisionEnabled && (
-            <span className="text-[11px] font-medium text-slate-500">
-              Locked until Step 2 saved
-            </span>
-          )}
-        </div>
-
         <fieldset disabled={!isDecisionEnabled} className="space-y-3.5">
           {isDecisionEnabled && (
             <div
@@ -357,13 +355,9 @@ export function DrawerSteps(props: DrawerStepsProps) {
             </button>
           </div>
 
-          {props.decisionError && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-              {props.decisionError}
-            </p>
-          )}
+          <StepError message={props.decisionError} />
         </fieldset>
-      </form>
+      </StepCard>
     </>
   );
 }

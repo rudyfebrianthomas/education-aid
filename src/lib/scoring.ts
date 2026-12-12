@@ -5,7 +5,7 @@ import {
   SystemRecommendation,
 } from "./constants";
 
-export interface ScoringInput {
+interface ScoringInput {
   parentIncome: number;
   dependentsCount: number;
   housingStatus: HousingStatus;
