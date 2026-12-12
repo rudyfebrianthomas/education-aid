@@ -6,7 +6,7 @@ describe("Schema validation", () => {
     const res = applicationInputSchema.safeParse({
       studentId: "12345",
       fullName: "Alex Mercer",
-      grade: "10-A",
+      grade: "10-1",
       address: "10 Oak Street",
       phoneNumber: "081234567890",
       parentIncome: 1_000_000,

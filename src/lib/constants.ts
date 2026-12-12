@@ -70,21 +70,21 @@ export const SCORE_THRESHOLDS = {
 } as const;
 
 export const GRADE_OPTIONS = [
-  "10-A",
-  "10-B",
-  "10-C",
-  "10-D",
-  "10-E",
-  "10-F",
-  "11-SCI-1",
-  "11-SCI-2",
-  "11-SOC-1",
-  "11-SOC-2",
-  "11-SOC-3",
-  "12-SCI-1",
-  "12-SCI-2",
-  "12-SOC-1",
-  "12-SOC-2",
+  "10-1",
+  "10-2",
+  "10-3",
+  "10-4",
+  "10-5",
+  "10-6",
+  "11-IPA-1",
+  "11-IPA-2",
+  "11-IPS-1",
+  "11-IPS-2",
+  "11-IPS-3",
+  "12-IPA-1",
+  "12-IPA-2",
+  "12-IPS-1",
+  "12-IPS-2",
 ] as const;
 
 export const RECOMMENDATION_LABELS: Record<SystemRecommendation, string> = {
