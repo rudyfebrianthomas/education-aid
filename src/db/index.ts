@@ -74,6 +74,18 @@ async function initTables(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_applications_score ON applications(total_score DESC)"
   );
   await client.execute(
+    "CREATE INDEX IF NOT EXISTS idx_applications_income_per_capita ON applications(income_per_capita)"
+  );
+  await client.execute(
+    "CREATE INDEX IF NOT EXISTS idx_applications_created_at ON applications(created_at DESC)"
+  );
+  await client.execute(
+    "CREATE INDEX IF NOT EXISTS idx_applications_full_name ON applications(full_name)"
+  );
+  await client.execute(
+    "CREATE INDEX IF NOT EXISTS idx_applications_document_anomaly ON applications(document_anomaly)"
+  );
+  await client.execute(
     "CREATE INDEX IF NOT EXISTS idx_applications_workflow_status ON applications(workflow_status)"
   );
   await client.execute(
