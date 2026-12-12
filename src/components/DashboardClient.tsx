@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronRight,
   ClipboardList,
   FilePlus2,
@@ -449,6 +450,15 @@ export function DashboardClient({
                             {row.hasAidCard && (
                               <span className="inline-flex items-center whitespace-nowrap rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
                                 KIP
+                              </span>
+                            )}
+                            {row.documentsVerified && (
+                              <span
+                                title="Documents verified by operator"
+                                aria-label="Documents verified by operator"
+                                className="inline-flex items-center text-emerald-600"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                               </span>
                             )}
                           </div>

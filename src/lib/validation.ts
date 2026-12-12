@@ -76,6 +76,14 @@ export const assessorReviewSchema = z
     isOverride: z.boolean().default(false),
   })
   .refine(
+    (data) => data.action !== "PROCEED_TO_SURVEY" || data.documentsVerified,
+    {
+      message:
+        "Supporting documents must be verified by operator before proceeding to home survey",
+      path: ["documentsVerified"],
+    }
+  )
+  .refine(
     (data) => !data.isOverride || data.assessorNotes.trim().length >= 5,
     {
       message:

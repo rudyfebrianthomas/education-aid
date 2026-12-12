@@ -161,6 +161,12 @@ export function ApplicationDrawer({
   async function handleSaveReview(e: React.FormEvent) {
     e.preventDefault();
     if (!item) return;
+    if (reviewAction === "PROCEED_TO_SURVEY" && !documentsVerified) {
+      setReviewError(
+        "Supporting documents must be verified by operator before recommending for home survey."
+      );
+      return;
+    }
     if (isSystemMismatch && assessorNotes.trim().length < 5) {
       setReviewError(
         "A reason of at least 5 characters is required when overriding the system recommendation."
@@ -374,7 +380,10 @@ export function ApplicationDrawer({
                       Hardship Letter (SKTM):{" "}
                       <strong>
                         {item.hasHardshipLetter
-                          ? item.hardshipFileName ?? "Not uploaded"
+                          ? item.hardshipFileName ??
+                            (item.documentsVerified
+                              ? "Verified manually by operator"
+                              : "Not attached")
                           : "None"}
                       </strong>
                     </span>
@@ -450,14 +459,19 @@ export function ApplicationDrawer({
                   </h4>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                <label className="flex items-start gap-2 text-xs font-medium text-slate-700">
                   <input
                     type="checkbox"
                     checked={documentsVerified}
                     onChange={(e) => setDocumentsVerified(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
                   />
-                  Mark supporting documents as verified by operator
+                  <span>
+                    Mark supporting documents as verified by operator
+                    <span className="block font-normal text-slate-500">
+                      Required before approving Home Survey; clears missing-SKTM anomaly and recalculates score.
+                    </span>
+                  </span>
                 </label>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

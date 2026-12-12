@@ -12,6 +12,7 @@ export interface ScoringInput {
   familyCondition: FamilyCondition;
   hasHardshipLetter: boolean;
   hardshipFileName?: string | null;
+  documentsVerified?: boolean;
   hasAidCard: boolean;
 }
 
@@ -94,12 +95,13 @@ export function calculateInitialScore(input: ScoringInput): ScoringResult {
   const hasFile = Boolean(
     input.hardshipFileName && input.hardshipFileName.trim().length > 0
   );
+  const hardshipConfirmed = hasFile || Boolean(input.documentsVerified);
 
   const breakdown: ScoreBreakdown = {
     incomePerCapita: scoreIncomePerCapita(incomePerCapita),
     hardshipAndAidCard: scoreHardshipAndAidCard(
       input.hasHardshipLetter,
-      hasFile,
+      hardshipConfirmed,
       input.hasAidCard
     ),
     dependents: scoreDependents(safeDependents),
@@ -115,7 +117,7 @@ export function calculateInitialScore(input: ScoringInput): ScoringResult {
     breakdown.familyCondition;
 
   const warnings: string[] = [];
-  const documentAnomaly = input.hasHardshipLetter && !hasFile;
+  const documentAnomaly = input.hasHardshipLetter && !hardshipConfirmed;
 
   if (documentAnomaly) {
     warnings.push(

@@ -54,6 +54,15 @@ describe("Schema validation", () => {
       isOverride: false,
     });
     expect(unregisteredAssessor.success).toBe(false);
+
+    const unverifiedSurvey = assessorReviewSchema.safeParse({
+      action: "PROCEED_TO_SURVEY",
+      documentsVerified: false,
+      assessorNotes: "",
+      reviewedBy: ASSESSOR_OPTIONS[0],
+      isOverride: false,
+    });
+    expect(unverifiedSurvey.success).toBe(false);
   });
 
   it("validates home survey results independently from final decision", () => {

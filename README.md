@@ -68,7 +68,7 @@ npm run seed:reset  # Wipe and re-seed 1,050 synthetic records
 - `GET /api/applications`: Paginated list with search (`q`), filters (`workflowStatus`, `recommendation`, `finalDecision`, `anomalyOnly`), sorting (`sortBy`, `sortDir`), and aggregate `stats`.
 - `POST /api/applications`: Validates input, enforces unique 10-digit `studentId`, computes initial score, and saves a new application.
 - `GET /api/applications/[id]`: Returns full application details for the review drawer.
-- `PATCH /api/applications/[id]/review`: Saves operator document verification and assessor initial decision (`PROCEED_TO_SURVEY`, `NEEDS_VERIFICATION`, `REJECTED_INITIAL`) with mandatory note on override.
+- `PATCH /api/applications/[id]/review`: Saves operator document verification (required before `PROCEED_TO_SURVEY`, resolving missing-SKTM anomalies and recalculating score) and assessor initial decision (`PROCEED_TO_SURVEY`, `NEEDS_VERIFICATION`, `REJECTED_INITIAL`) with mandatory note on override.
 - `PATCH /api/applications/[id]/survey`: Records home survey findings (`surveyScore`, `conditionMatches`, `surveyNotes`) and sets `workflowStatus = "SURVEY_COMPLETED"`; requires `PROCEED_TO_SURVEY` or `SURVEY_COMPLETED` status.
 - `PATCH /api/applications/[id]/decision`: Records final eligibility (`ELIGIBLE` or `NOT_ELIGIBLE`); requires `SURVEY_COMPLETED` status.
 

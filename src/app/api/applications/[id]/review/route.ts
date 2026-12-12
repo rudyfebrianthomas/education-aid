@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { applications } from "@/db/schema";
+import { calculateInitialScore } from "@/lib/scoring";
 import { assessorReviewSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -58,11 +59,35 @@ export async function PATCH(
     const nextFinalDecision =
       input.action === "REJECTED_INITIAL" ? "NOT_ELIGIBLE" : "PENDING";
 
+    const updatedScore = calculateInitialScore({
+      parentIncome: existing.parentIncome,
+      dependentsCount: existing.dependentsCount,
+      housingStatus: existing.housingStatus as
+        | "uninhabitable"
+        | "staying_with_family"
+        | "rented"
+        | "owned",
+      familyCondition: existing.familyCondition as
+        | "orphan_both"
+        | "orphan_father"
+        | "orphan_mother"
+        | "complete",
+      hasHardshipLetter: existing.hasHardshipLetter,
+      hardshipFileName: existing.hardshipFileName,
+      documentsVerified: input.documentsVerified,
+      hasAidCard: existing.hasAidCard,
+    });
+
     const [updated] = await db
       .update(applications)
       .set({
         workflowStatus: nextWorkflowStatus,
         documentsVerified: input.documentsVerified,
+        totalScore: updatedScore.totalScore,
+        scoreBreakdownJson: JSON.stringify(updatedScore.breakdown),
+        documentAnomaly: updatedScore.documentAnomaly,
+        warningsJson: JSON.stringify(updatedScore.warnings),
+        systemRecommendation: updatedScore.systemRecommendation,
         isOverride: input.isOverride,
         assessorNotes: input.assessorNotes || null,
         reviewedBy: input.reviewedBy,

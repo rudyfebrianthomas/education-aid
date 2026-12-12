@@ -82,4 +82,21 @@ describe("calculateInitialScore", () => {
     expect(result.warnings.some((p) => p.includes("IDR 0"))).toBe(true);
     expect(Number.isFinite(result.totalScore)).toBe(true);
   });
+
+  it("clears missing-SKTM anomaly and awards full SKTM points when verified by operator", () => {
+    const result = calculateInitialScore({
+      parentIncome: 900_000,
+      dependentsCount: 4,
+      housingStatus: "rented",
+      familyCondition: "orphan_father",
+      hasHardshipLetter: true,
+      hardshipFileName: null,
+      documentsVerified: true,
+      hasAidCard: true,
+    });
+
+    expect(result.totalScore).toBe(88);
+    expect(result.documentAnomaly).toBe(false);
+    expect(result.systemRecommendation).toBe("RECOMMENDED_FOR_SURVEY");
+  });
 });
