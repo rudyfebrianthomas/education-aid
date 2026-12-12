@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "../constants";
+import { generateDummyApplicantDraft } from "../dummy-application";
 import { getDefaultFinalDecision, getDefaultReviewAction } from "../format";
 import {
   applicationInputSchema,
@@ -127,5 +128,12 @@ describe("Schema validation", () => {
         surveyScore: 4,
       })
     ).toBe("ELIGIBLE");
+  });
+
+  it("generates valid random Indonesian dummy applicant drafts", () => {
+    for (let i = 0; i < 10; i++) {
+      const draft = generateDummyApplicantDraft();
+      expect(applicationInputSchema.safeParse(draft).success).toBe(true);
+    }
   });
 });

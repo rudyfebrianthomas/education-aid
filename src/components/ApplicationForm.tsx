@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, FileText } from "lucide-react";
+import { CheckCircle2, FileText, Shuffle } from "lucide-react";
 import {
   FAMILY_CONDITION,
   GRADE_OPTIONS,
@@ -9,6 +9,7 @@ import {
   type FamilyCondition,
   type HousingStatus,
 } from "@/lib/constants";
+import { generateDummyApplicantDraft } from "@/lib/dummy-application";
 
 interface ApplicationFormProps {
   onSuccess: () => void;
@@ -43,6 +44,26 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
   const filteredGrades = GRADE_OPTIONS.filter((opt) =>
     opt.toLowerCase().includes(grade.trim().toLowerCase())
   );
+
+  function fillRandomData() {
+    const draft = generateDummyApplicantDraft();
+    setStudentId(draft.studentId);
+    setFullName(draft.fullName);
+    setGrade(draft.grade);
+    setGradeMenuOpen(false);
+    setAddress(draft.address);
+    setPhoneNumber(draft.phoneNumber);
+    setParentIncome(String(draft.parentIncome));
+    setDependentsCount(String(draft.dependentsCount));
+    setHousingStatus(draft.housingStatus);
+    setFamilyCondition(draft.familyCondition);
+    setHasHardshipLetter(draft.hasHardshipLetter);
+    setHasSimulatedSktmFile(Boolean(draft.hardshipFileName));
+    setHasAidCard(draft.hasAidCard);
+    setErrorMsg(null);
+    setFieldErrors({});
+    setCreatedBanner(null);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -101,13 +122,23 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
       onSubmit={handleSubmit}
       className="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-xs"
     >
-      <div className="border-b border-slate-100 pb-4">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Financial Aid Application Form
-        </h2>
-        <p className="text-sm text-slate-500">
-          Automatically validated and scored before the home survey stage.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">
+            Financial Aid Application Form
+          </h2>
+          <p className="text-sm text-slate-500">
+            Automatically validated and scored before the home survey stage.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={fillRandomData}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+        >
+          <Shuffle className="h-3.5 w-3.5" />
+          Fill Random Data
+        </button>
       </div>
 
         {errorMsg && (

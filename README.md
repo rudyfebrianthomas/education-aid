@@ -110,6 +110,7 @@ src/
       validation.test.ts
     applications-service.ts
     constants.ts
+    dummy-application.ts
     format.ts
     scoring.ts
     validation.ts
