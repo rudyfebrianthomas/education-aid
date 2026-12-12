@@ -58,12 +58,15 @@ export function ApplicationDrawer({
   );
   const [savingSurvey, setSavingSurvey] = useState(false);
   const [surveyError, setSurveyError] = useState<string | null>(null);
+  const [savingDecision, setSavingDecision] = useState(false);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
 
   function applyDetailData(data: { item: ApplicationRow }) {
     const app = data.item;
     setItem(app);
     setReviewError(null);
     setSurveyError(null);
+    setDecisionError(null);
 
     setDocumentsVerified(app.documentsVerified);
     setAssessorNotes(app.assessorNotes ?? "");
@@ -221,7 +224,6 @@ export function ApplicationDrawer({
           surveyScore: Number(surveyScore),
           conditionMatches,
           surveyNotes,
-          finalDecision,
         }),
       });
       const data = await res.json();
@@ -240,6 +242,37 @@ export function ApplicationDrawer({
       setSurveyError("Failed to submit survey results.");
     } finally {
       setSavingSurvey(false);
+    }
+  }
+
+  async function handleSaveDecision(e: React.FormEvent) {
+    e.preventDefault();
+    if (!item) return;
+    setSavingDecision(true);
+    setDecisionError(null);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/applications/${item.id}/decision`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ finalDecision }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const firstIssue = Object.values(
+          (data.issues ?? {}) as Record<string, string[] | undefined>
+        ).flat()[0];
+        setDecisionError(
+          firstIssue ?? data.error ?? "Failed to save final decision."
+        );
+        return;
+      }
+      await loadDetail(item.id);
+      onUpdated();
+    } catch {
+      setDecisionError("Failed to submit final decision.");
+    } finally {
+      setSavingDecision(false);
     }
   }
 
@@ -417,7 +450,7 @@ export function ApplicationDrawer({
                 <div className="flex items-center gap-2">
                   <ClipboardCheck className="h-4 w-4 text-blue-600" />
                   <h4 className="text-sm font-semibold text-slate-900">
-                    Operator Check &amp; Assessor Decision (Stages 3-4)
+                    1. Operator Check &amp; Initial Assessment
                   </h4>
                 </div>
 
@@ -512,7 +545,7 @@ export function ApplicationDrawer({
                 </div>
               </form>
 
-              {/* Home Survey & Final Decision Form */}
+              {/* Home Survey Form */}
               <form
                 onSubmit={handleSaveSurvey}
                 className={`space-y-3 rounded-xl border p-4 ${
@@ -526,7 +559,7 @@ export function ApplicationDrawer({
                   <div className="flex items-center gap-2">
                     <Home className="h-4 w-4 text-blue-600" />
                     <h4 className="text-sm font-semibold text-slate-900">
-                      Home Survey &amp; Final Eligibility (Stages 5-6)
+                      2. Home Survey
                     </h4>
                   </div>
                   {item.workflowStatus !== "PROCEED_TO_SURVEY" &&
@@ -544,7 +577,7 @@ export function ApplicationDrawer({
                   }
                   className="space-y-3"
                 >
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-600">
                         Survey Officer
@@ -573,23 +606,6 @@ export function ApplicationDrawer({
                         <option value="3">3 - Moderate Need</option>
                         <option value="2">2 - Low Priority</option>
                         <option value="1">1 - Mismatch / Sufficient</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600">
-                        Final School Decision
-                      </label>
-                      <select
-                        value={finalDecision}
-                        onChange={(e) =>
-                          setFinalDecision(
-                            e.target.value as "ELIGIBLE" | "NOT_ELIGIBLE"
-                          )
-                        }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                      >
-                        <option value="ELIGIBLE">Eligible for Aid</option>
-                        <option value="NOT_ELIGIBLE">Not Eligible</option>
                       </select>
                     </div>
                   </div>
@@ -630,12 +646,75 @@ export function ApplicationDrawer({
                     <button
                       type="submit"
                       disabled={savingSurvey}
+                      className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      {savingSurvey ? "Saving..." : "Save Home Survey"}
+                    </button>
+                  </div>
+                </fieldset>
+              </form>
+
+              {/* Final Eligibility Decision Form */}
+              <form
+                onSubmit={handleSaveDecision}
+                className={`space-y-3 rounded-xl border p-4 ${
+                  item.workflowStatus === "SURVEY_COMPLETED"
+                    ? "border-emerald-200 bg-emerald-50/40"
+                    : "border-slate-200 bg-slate-50 opacity-65"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      3. Final Eligibility Decision
+                    </h4>
+                  </div>
+                  {item.workflowStatus !== "SURVEY_COMPLETED" && (
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Save Home Survey first to enable
+                    </span>
+                  )}
+                </div>
+
+                <fieldset
+                  disabled={item.workflowStatus !== "SURVEY_COMPLETED"}
+                  className="space-y-3"
+                >
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="min-w-[200px] flex-1">
+                      <label className="mb-1 block text-xs font-medium text-slate-600">
+                        Final School Decision
+                      </label>
+                      <select
+                        value={finalDecision}
+                        onChange={(e) =>
+                          setFinalDecision(
+                            e.target.value as "ELIGIBLE" | "NOT_ELIGIBLE"
+                          )
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                      >
+                        <option value="ELIGIBLE">Eligible for Aid</option>
+                        <option value="NOT_ELIGIBLE">Not Eligible</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={savingDecision}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      {savingSurvey ? "Saving..." : "Finalize Eligibility"}
+                      {savingDecision ? "Saving..." : "Save Final Decision"}
                     </button>
                   </div>
+
+                  {decisionError && (
+                    <p className="rounded bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                      {decisionError}
+                    </p>
+                  )}
                 </fieldset>
               </form>
             </>

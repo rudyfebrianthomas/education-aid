@@ -96,7 +96,12 @@ export const surveyResultSchema = z.object({
     .trim()
     .min(5, "Survey notes must be at least 5 characters")
     .max(600),
-  finalDecision: z.enum(["ELIGIBLE", "NOT_ELIGIBLE"]),
 });
 
 export type SurveyResultInput = z.infer<typeof surveyResultSchema>;
+
+export const finalDecisionSchema = z.object({
+  finalDecision: z.enum(["ELIGIBLE", "NOT_ELIGIBLE"]),
+});
+
+export type FinalDecisionInput = z.infer<typeof finalDecisionSchema>;

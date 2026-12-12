@@ -70,7 +70,6 @@ export async function PATCH(
         conditionMatches: input.conditionMatches,
         surveyNotes: input.surveyNotes,
         surveyedAt: now,
-        finalDecision: input.finalDecision,
         updatedAt: now,
       })
       .where(eq(applications.id, numericId))

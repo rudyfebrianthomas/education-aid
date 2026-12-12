@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applicationInputSchema, assessorReviewSchema } from "../validation";
+import {
+  applicationInputSchema,
+  assessorReviewSchema,
+  finalDecisionSchema,
+  surveyResultSchema,
+} from "../validation";
 
 describe("Schema validation", () => {
   it("rejects student IDs that are not 10 digits", () => {
@@ -38,5 +43,30 @@ describe("Schema validation", () => {
       isOverride: true,
     });
     expect(validOverride.success).toBe(true);
+  });
+
+  it("validates home survey results independently from final decision", () => {
+    const validSurvey = surveyResultSchema.safeParse({
+      surveyor: "Survey Team A (Rizky)",
+      surveyScore: 4,
+      conditionMatches: true,
+      surveyNotes: "Housing condition matches submitted application.",
+    });
+    expect(validSurvey.success).toBe(true);
+
+    const shortNotes = surveyResultSchema.safeParse({
+      surveyor: "Survey Team A (Rizky)",
+      surveyScore: 4,
+      conditionMatches: true,
+      surveyNotes: "ok",
+    });
+    expect(shortNotes.success).toBe(false);
+
+    expect(
+      finalDecisionSchema.safeParse({ finalDecision: "ELIGIBLE" }).success
+    ).toBe(true);
+    expect(
+      finalDecisionSchema.safeParse({ finalDecision: "PENDING" }).success
+    ).toBe(false);
   });
 });
