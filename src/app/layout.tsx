@@ -12,10 +12,43 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = "https://education-aid.vercel.app";
+const siteTitle = "EduAid — Student Financial Aid Assessment System";
+const siteDescription =
+  "Automated application intake, document validation, and pre-survey scoring for school financial aid programs.";
+const previewImageUrl = `${siteUrl}/preview.webp`;
+const previewImageAlt = "EduAid Student Financial Aid Assessment Dashboard";
+
 export const metadata: Metadata = {
-  title: "EduAid — Student Financial Aid Assessment System",
-  description:
-    "Automated application intake, document validation, and pre-survey scoring for school financial aid programs.",
+  metadataBase: new URL(siteUrl),
+  title: siteTitle,
+  description: siteDescription,
+  openGraph: {
+    type: "website",
+    url: siteUrl,
+    siteName: "EduAid",
+    title: siteTitle,
+    description: siteDescription,
+    images: [
+      {
+        url: previewImageUrl,
+        width: 1200,
+        height: 630,
+        alt: previewImageAlt,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+    images: [
+      {
+        url: previewImageUrl,
+        alt: previewImageAlt,
+      },
+    ],
+  },
 };
 
 export default function RootLayout({
