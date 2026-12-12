@@ -31,9 +31,7 @@ Prerequisites: Node.js 20+ and npm.
 npm install
 ```
 
-2. Optionally set `DATABASE_URL` in `.env` (defaults to `file:data/education-aid.db`, created automatically on first request).
-
-3. Run the development server:
+2. Run the development server (SQLite database `file:data/education-aid.db` is created automatically on first request):
 
 ```bash
 npm run dev
@@ -76,7 +74,7 @@ npm run seed:reset  # Wipe and re-seed 1,050 synthetic records
 
 - **Document Simulation**: Supporting SKTM attachments are simulated via a checkbox generating synthetic filename and byte-size metadata without file uploads or external registry verification.
 - **No Authentication**: Endpoints run without login or RBAC middleware for rapid local demonstration; production deployment should add session authentication and role checks on review/survey mutations.
-- **Local SQLite**: Single-file SQLite fits local demos and 1,000+ school records; multi-campus or concurrent writes should point `DATABASE_URL` to a managed Turso/libSQL or PostgreSQL instance.
+- **Local SQLite**: Single-file SQLite (`file:data/education-aid.db`) fits local demos and 1,000+ school records; multi-campus or concurrent writes would require switching to a managed database server.
 
 ## Project Structure
 
