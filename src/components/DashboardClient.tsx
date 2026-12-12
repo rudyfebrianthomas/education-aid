@@ -365,16 +365,26 @@ export function DashboardClient({
             {/* Data Table */}
             <div className="overflow-x-auto rounded-lg border border-slate-200">
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Income / Capita</th>
-                    <th className="px-4 py-3">Documents</th>
-                    <th className="px-4 py-3">Initial Score</th>
-                    <th className="px-4 py-3">System Recommendation</th>
-                    <th className="px-4 py-3">Workflow Stage</th>
-                    <th className="px-4 py-3">Final Decision</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="whitespace-nowrap py-3 pl-4 pr-3">Student</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">
+                      Income / Capita
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-3">Documents</th>
+                    <th className="whitespace-nowrap px-3 py-3">Score</th>
+                    <th className="whitespace-nowrap px-3 py-3">
+                      Recommendation
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-3">
+                      Workflow Stage
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-3">
+                      Final Decision
+                    </th>
+                    <th className="whitespace-nowrap py-3 pl-3 pr-4 text-right">
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
@@ -393,30 +403,30 @@ export function DashboardClient({
                     items.map((row) => (
                       <tr
                         key={row.id}
-                        className="transition-colors hover:bg-slate-50/90"
+                        className="transition-colors hover:bg-slate-50/80"
                       >
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-slate-900">
+                        <td className="min-w-[180px] py-3 pl-4 pr-3">
+                          <div className="max-w-[220px] truncate font-semibold text-slate-900">
                             {row.fullName}
                           </div>
-                          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                          <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-slate-500">
                             <span className="font-mono">{row.studentId}</span>
-                            <span>·</span>
+                            <span aria-hidden="true">·</span>
                             <span>{row.grade}</span>
                           </div>
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                           <div className="font-mono font-medium text-slate-800">
                             {formatCurrency(row.incomePerCapita)}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="mt-0.5 text-[11px] text-slate-500">
                             {row.dependentsCount} dependents
                           </div>
                         </td>
 
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                        <td className="whitespace-nowrap px-3 py-3">
+                          <div className="flex items-center gap-1.5">
                             {row.hasHardshipLetter ? (
                               row.documentAnomaly ? (
                                 <span
@@ -444,15 +454,15 @@ export function DashboardClient({
                           </div>
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-3 py-3">
                           <ScoreBar score={row.totalScore} />
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-3 py-3">
                           <RecommendationBadge value={row.systemRecommendation} />
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-3 py-3">
                           <div className="flex flex-col items-start gap-1">
                             <WorkflowStatusBadge value={row.workflowStatus} />
                             {row.isOverride && (
@@ -463,11 +473,11 @@ export function DashboardClient({
                           </div>
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-3 py-3">
                           <FinalDecisionBadge value={row.finalDecision} />
                         </td>
 
-                        <td className="px-4 py-3 text-right">
+                        <td className="whitespace-nowrap py-3 pl-3 pr-4 text-right">
                           <button
                             type="button"
                             onClick={() => setSelectedId(row.id)}
