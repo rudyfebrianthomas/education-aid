@@ -1,5 +1,7 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { count } from "drizzle-orm";
@@ -18,18 +20,11 @@ function getDatabaseUrl(): string {
     return envUrl;
   }
 
-  if (process.env.VERCEL) {
-    if (!fs.existsSync("/tmp")) {
-      fs.mkdirSync("/tmp", { recursive: true });
-    }
-    return "file:/tmp/education-aid.db";
+  const tempDir = os.tmpdir();
+  if (!fs.existsSync(tempDir)) {
+    fs.mkdirSync(tempDir, { recursive: true });
   }
-
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-  return "file:data/education-aid.db";
+  return pathToFileURL(path.join(tempDir, "education-aid.db")).href;
 }
 
 function getClient(): Client {
