@@ -17,7 +17,8 @@ interface ApplicationFormProps {
 export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
   const [studentId, setStudentId] = useState("");
   const [fullName, setFullName] = useState("");
-  const [grade, setGrade] = useState<string>(GRADE_OPTIONS[0]);
+  const [grade, setGrade] = useState("");
+  const [gradeMenuOpen, setGradeMenuOpen] = useState(false);
   const [address, setAddress] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [parentIncome, setParentIncome] = useState("1200000");
@@ -38,6 +39,10 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
     hasHardshipLetter && hasSimulatedSktmFile
       ? `SKTM_${studentId.trim() || "SIMULATED"}.pdf`
       : null;
+
+  const filteredGrades = GRADE_OPTIONS.filter((opt) =>
+    opt.toLowerCase().includes(grade.trim().toLowerCase())
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,6 +84,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
       );
       setStudentId("");
       setFullName("");
+      setGrade("");
       setAddress("");
       setPhoneNumber("");
       setHasSimulatedSktmFile(true);
@@ -157,21 +163,64 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             )}
           </div>
 
-          <div>
+          <div className="relative">
             <label className="mb-1 block text-xs font-medium text-slate-700">
               Grade / Class *
             </label>
-            <select
+            <input
+              type="text"
               value={grade}
-              onChange={(e) => setGrade(e.target.value)}
+              onFocus={() => setGradeMenuOpen(true)}
+              onBlur={() => setGradeMenuOpen(false)}
+              onChange={(e) => {
+                setGrade(e.target.value);
+                setGradeMenuOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setGradeMenuOpen(false);
+              }}
+              placeholder="Type or select class (e.g. 10-1, 11-IPA-1)"
+              maxLength={20}
+              required
+              autoComplete="off"
+              role="combobox"
+              aria-controls="grade-options-listbox"
+              aria-expanded={gradeMenuOpen && filteredGrades.length > 0}
+              aria-autocomplete="list"
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-            >
-              {GRADE_OPTIONS.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
+            />
+            {gradeMenuOpen && filteredGrades.length > 0 && (
+              <ul
+                id="grade-options-listbox"
+                role="listbox"
+                className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+              >
+                {filteredGrades.map((opt) => (
+                  <li key={opt} role="option" aria-selected={grade === opt}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setGrade(opt);
+                        setGradeMenuOpen(false);
+                      }}
+                      className={`w-full px-3 py-1.5 text-left text-sm hover:bg-blue-50 hover:text-blue-700 ${
+                        grade === opt
+                          ? "bg-blue-50/70 font-medium text-blue-700"
+                          : "text-slate-700"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {fieldErrors.grade && (
+              <p className="mt-1 text-xs text-rose-600">
+                {fieldErrors.grade[0]}
+              </p>
+            )}
           </div>
 
           <div>
