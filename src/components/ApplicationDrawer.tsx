@@ -46,6 +46,7 @@ export function ApplicationDrawer({
   const [reviewedBy, setReviewedBy] = useState("Siti Rahmawati, S.Pd");
   const [assessorNotes, setAssessorNotes] = useState("");
   const [savingReview, setSavingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   // Survey form state
   const [surveyor, setSurveyor] = useState("Survey Team A (Rizky)");
@@ -56,10 +57,13 @@ export function ApplicationDrawer({
     "ELIGIBLE"
   );
   const [savingSurvey, setSavingSurvey] = useState(false);
+  const [surveyError, setSurveyError] = useState<string | null>(null);
 
   function applyDetailData(data: { item: ApplicationRow }) {
     const app = data.item;
     setItem(app);
+    setReviewError(null);
+    setSurveyError(null);
 
     setDocumentsVerified(app.documentsVerified);
     setAssessorNotes(app.assessorNotes ?? "");
@@ -150,7 +154,18 @@ export function ApplicationDrawer({
   async function handleSaveReview(e: React.FormEvent) {
     e.preventDefault();
     if (!item) return;
+    if (reviewedBy.trim().length < 2) {
+      setReviewError("Assessor name must be at least 2 characters.");
+      return;
+    }
+    if (isSystemMismatch && assessorNotes.trim().length < 5) {
+      setReviewError(
+        "A reason of at least 5 characters is required when overriding the system recommendation."
+      );
+      return;
+    }
     setSavingReview(true);
+    setReviewError(null);
     setErrorMsg(null);
     try {
       const res = await fetch(`/api/applications/${item.id}/review`, {
@@ -166,17 +181,18 @@ export function ApplicationDrawer({
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(
-          data.issues?.assessorNotes?.[0] ??
-            data.error ??
-            "Failed to save assessor decision."
+        const firstIssue = Object.values(
+          (data.issues ?? {}) as Record<string, string[] | undefined>
+        ).flat()[0];
+        setReviewError(
+          firstIssue ?? data.error ?? "Failed to save assessor decision."
         );
         return;
       }
       await loadDetail(item.id);
       onUpdated();
     } catch {
-      setErrorMsg("Failed to submit assessor review.");
+      setReviewError("Failed to submit assessor review.");
     } finally {
       setSavingReview(false);
     }
@@ -185,7 +201,16 @@ export function ApplicationDrawer({
   async function handleSaveSurvey(e: React.FormEvent) {
     e.preventDefault();
     if (!item) return;
+    if (surveyor.trim().length < 2) {
+      setSurveyError("Survey officer name must be at least 2 characters.");
+      return;
+    }
+    if (surveyNotes.trim().length < 5) {
+      setSurveyError("Home survey field notes must be at least 5 characters.");
+      return;
+    }
     setSavingSurvey(true);
+    setSurveyError(null);
     setErrorMsg(null);
     try {
       const res = await fetch(`/api/applications/${item.id}/survey`, {
@@ -201,17 +226,18 @@ export function ApplicationDrawer({
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(
-          data.issues?.surveyNotes?.[0] ??
-            data.error ??
-            "Failed to save survey results."
+        const firstIssue = Object.values(
+          (data.issues ?? {}) as Record<string, string[] | undefined>
+        ).flat()[0];
+        setSurveyError(
+          firstIssue ?? data.error ?? "Failed to save survey results."
         );
         return;
       }
       await loadDetail(item.id);
       onUpdated();
     } catch {
-      setErrorMsg("Failed to submit survey results.");
+      setSurveyError("Failed to submit survey results.");
     } finally {
       setSavingSurvey(false);
     }
@@ -442,6 +468,8 @@ export function ApplicationDrawer({
                       type="text"
                       value={reviewedBy}
                       onChange={(e) => setReviewedBy(e.target.value)}
+                      minLength={2}
+                      maxLength={80}
                       required
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
                     />
@@ -466,6 +494,12 @@ export function ApplicationDrawer({
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
                   />
                 </div>
+
+                {reviewError && (
+                  <p className="rounded bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                    {reviewError}
+                  </p>
+                )}
 
                 <div className="flex justify-end">
                   <button
@@ -519,6 +553,8 @@ export function ApplicationDrawer({
                         type="text"
                         value={surveyor}
                         onChange={(e) => setSurveyor(e.target.value)}
+                        minLength={2}
+                        maxLength={80}
                         required
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                       />
@@ -570,17 +606,25 @@ export function ApplicationDrawer({
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">
-                      Home Survey Field Notes *
+                      Home Survey Field Notes * (min 5 characters)
                     </label>
                     <textarea
                       rows={2}
                       value={surveyNotes}
                       onChange={(e) => setSurveyNotes(e.target.value)}
                       placeholder="Summary of home visit findings and neighborhood confirmation."
+                      minLength={5}
+                      maxLength={600}
                       required
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                     />
                   </div>
+
+                  {surveyError && (
+                    <p className="rounded bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                      {surveyError}
+                    </p>
+                  )}
 
                   <div className="flex justify-end">
                     <button
