@@ -117,3 +117,52 @@ export const FINAL_DECISION_LABELS: Record<FinalDecision, string> = {
   ELIGIBLE: "Eligible for Aid",
   NOT_ELIGIBLE: "Not Eligible",
 };
+
+export const SORT_OPTIONS = [
+  { value: "totalScore:desc", label: "Highest Score" },
+  { value: "totalScore:asc", label: "Lowest Score" },
+  { value: "incomePerCapita:asc", label: "Lowest Per Capita Income" },
+  { value: "createdAt:desc", label: "Newest Applications" },
+  { value: "fullName:asc", label: "Name A-Z" },
+] as const;
+
+export const RECOMMENDATION_FILTER_OPTIONS = [
+  { value: "ALL", label: "All Recommendations" },
+  { value: "RECOMMENDED_FOR_SURVEY", label: "Recommended for Survey" },
+  { value: "NEEDS_VERIFICATION", label: "Needs Verification" },
+  { value: "NOT_ELIGIBLE", label: "Not Eligible" },
+] as const;
+
+export const WORKFLOW_FILTER_OPTIONS = [
+  { value: "ALL", label: "All Stages" },
+  { value: "INITIAL_ASSESSMENT", label: "Initial Assessment" },
+  { value: "PROCEED_TO_SURVEY", label: "Proceed to Survey" },
+  { value: "SURVEY_COMPLETED", label: "Survey Completed" },
+  { value: "REJECTED_INITIAL", label: "Rejected Initially" },
+] as const;
+
+export const FINAL_DECISION_FILTER_OPTIONS = [
+  { value: "ALL", label: "All Final Decisions" },
+  { value: "PENDING", label: "Pending" },
+  { value: "ELIGIBLE", label: "Eligible for Aid" },
+  { value: "NOT_ELIGIBLE", label: "Not Eligible" },
+] as const;
+
+export const REVIEW_ACTION_OPTIONS = [
+  { value: "PROCEED_TO_SURVEY", label: "Recommend for Home Survey" },
+  { value: "NEEDS_VERIFICATION", label: "Hold / Needs Further Verification" },
+  { value: "REJECTED_INITIAL", label: "Reject at Initial Stage" },
+] as const;
+
+export const SURVEY_SCORE_OPTIONS = [
+  { value: "5", label: "5 - High Need" },
+  { value: "4", label: "4 - In Need" },
+  { value: "3", label: "3 - Moderate Need" },
+  { value: "2", label: "2 - Low Priority" },
+  { value: "1", label: "1 - Mismatch / Sufficient" },
+] as const;
+
+export const FINAL_DECISION_OPTIONS = [
+  { value: "ELIGIBLE", label: "Eligible for Aid" },
+  { value: "NOT_ELIGIBLE", label: "Not Eligible" },
+] as const;

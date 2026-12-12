@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,7 +12,18 @@ import {
   Users,
 } from "lucide-react";
 import type { ApplicationRow } from "@/db/schema";
+import {
+  useApplications,
+  type PaginationMeta,
+  type SortColumn,
+} from "@/hooks/useApplications";
 import type { DashboardStats } from "@/lib/applications-service";
+import {
+  FINAL_DECISION_FILTER_OPTIONS,
+  RECOMMENDATION_FILTER_OPTIONS,
+  SORT_OPTIONS,
+  WORKFLOW_FILTER_OPTIONS,
+} from "@/lib/constants";
 import { formatCurrency } from "@/lib/format";
 import { ApplicationDrawer } from "./ApplicationDrawer";
 import { ApplicationForm } from "./ApplicationForm";
@@ -23,13 +34,6 @@ import {
   WorkflowStatusBadge,
 } from "./StatusBadges";
 
-interface PaginationMeta {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
-}
-
 interface DashboardClientProps {
   initialItems: ApplicationRow[];
   initialPagination: PaginationMeta;
@@ -38,97 +42,43 @@ interface DashboardClientProps {
 
 type ActiveTab = "applications" | "submit";
 
+const CONTROL_CLASS =
+  "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20";
+
 export function DashboardClient({
   initialItems,
   initialPagination,
   initialStats,
 }: DashboardClientProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("applications");
-
-  const [items, setItems] = useState<ApplicationRow[]>(initialItems);
-  const [pagination, setPagination] =
-    useState<PaginationMeta>(initialPagination);
-  const [stats, setStats] = useState<DashboardStats>(initialStats);
-  const [loading, setLoading] = useState(false);
-
-  // Query state
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [workflowStatus, setWorkflowStatus] = useState("ALL");
-  const [recommendation, setRecommendation] = useState("ALL");
-  const [finalDecision, setFinalDecision] = useState("ALL");
-  const [anomalyOnly, setAnomalyOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<
-    "totalScore" | "createdAt" | "incomePerCapita" | "fullName"
-  >("totalScore");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [page, setPage] = useState(1);
-
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const isFirstRender = useRef(true);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(searchInput);
-      setPage(1);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  const buildQueryString = useCallback(() => {
-    const params = new URLSearchParams({
-      page: String(page),
-      pageSize: "20",
-      sortBy,
-      sortDir,
-    });
-    if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-    if (workflowStatus !== "ALL")
-      params.set("workflowStatus", workflowStatus);
-    if (recommendation !== "ALL")
-      params.set("recommendation", recommendation);
-    if (finalDecision !== "ALL") params.set("finalDecision", finalDecision);
-    if (anomalyOnly) params.set("anomalyOnly", "true");
-    return params.toString();
-  }, [
-    page,
-    sortBy,
-    sortDir,
-    debouncedQuery,
+  const {
+    items,
+    pagination,
+    stats,
+    loading,
+    searchInput,
+    setSearchInput,
     workflowStatus,
+    setWorkflowStatus,
     recommendation,
+    setRecommendation,
     finalDecision,
+    setFinalDecision,
     anomalyOnly,
-  ]);
-
-  const fetchApplications = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/applications?${buildQueryString()}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      setItems(data.items ?? []);
-      if (data.pagination) setPagination(data.pagination);
-      if (data.stats) setStats(data.stats);
-    } finally {
-      setLoading(false);
-    }
-  }, [buildQueryString]);
-
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    void fetchApplications();
-  }, [fetchApplications]);
-
-  const showTable = activeTab === "applications";
+    setAnomalyOnly,
+    sortBy,
+    setSortBy,
+    sortDir,
+    setSortDir,
+    setPage,
+    fetchApplications,
+  } = useApplications(initialItems, initialPagination, initialStats);
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
@@ -147,7 +97,6 @@ export function DashboardClient({
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {/* KPI Cards */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs text-slate-500">
@@ -208,7 +157,6 @@ export function DashboardClient({
           </div>
         </section>
 
-        {/* Tabs */}
         <nav className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
           {[
             {
@@ -232,7 +180,7 @@ export function DashboardClient({
                   setActiveTab(tab.id);
                   setPage(1);
                 }}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
                   isActive
                     ? "bg-slate-900 text-white"
                     : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
@@ -245,18 +193,13 @@ export function DashboardClient({
           })}
         </nav>
 
-        {/* Tab Contents */}
         {activeTab === "submit" && (
-          <ApplicationForm
-            onSuccess={() => {
-              fetchApplications();
-            }}
-          />
+          <ApplicationForm onSuccess={fetchApplications} />
         )}
 
-        {showTable && (
+        {activeTab === "applications" && (
           <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            {/* Filter Toolbar (ordered left-to-right to match table columns) */}
+            {/* Ordered left-to-right to match table columns */}
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[220px] flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -265,7 +208,7 @@ export function DashboardClient({
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search Student ID (NISN), name, or grade..."
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
 
@@ -283,7 +226,7 @@ export function DashboardClient({
                     setAnomalyOnly(e.target.checked);
                     setPage(1);
                   }}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                  className="h-3.5 w-3.5 rounded-sm border-slate-300 text-amber-600 focus:ring-amber-500"
                 />
                 SKTM Anomaly
               </label>
@@ -292,26 +235,18 @@ export function DashboardClient({
                 value={`${sortBy}:${sortDir}`}
                 onChange={(e) => {
                   const [col, dir] = e.target.value.split(":");
-                  setSortBy(
-                    col as
-                      | "totalScore"
-                      | "createdAt"
-                      | "incomePerCapita"
-                      | "fullName"
-                  );
+                  setSortBy(col as SortColumn);
                   setSortDir(dir as "asc" | "desc");
                   setPage(1);
                 }}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className={CONTROL_CLASS}
                 aria-label="Sort applications"
               >
-                <option value="totalScore:desc">Highest Score</option>
-                <option value="totalScore:asc">Lowest Score</option>
-                <option value="incomePerCapita:asc">
-                  Lowest Per Capita Income
-                </option>
-                <option value="createdAt:desc">Newest Applications</option>
-                <option value="fullName:asc">Name A-Z</option>
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
 
               <select
@@ -320,15 +255,14 @@ export function DashboardClient({
                   setRecommendation(e.target.value);
                   setPage(1);
                 }}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className={CONTROL_CLASS}
                 aria-label="Filter system recommendation"
               >
-                <option value="ALL">All Recommendations</option>
-                <option value="RECOMMENDED_FOR_SURVEY">
-                  Recommended for Survey
-                </option>
-                <option value="NEEDS_VERIFICATION">Needs Verification</option>
-                <option value="NOT_ELIGIBLE">Not Eligible</option>
+                {RECOMMENDATION_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
 
               <select
@@ -337,14 +271,14 @@ export function DashboardClient({
                   setWorkflowStatus(e.target.value);
                   setPage(1);
                 }}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className={CONTROL_CLASS}
                 aria-label="Filter workflow stage"
               >
-                <option value="ALL">All Stages</option>
-                <option value="INITIAL_ASSESSMENT">Initial Assessment</option>
-                <option value="PROCEED_TO_SURVEY">Proceed to Survey</option>
-                <option value="SURVEY_COMPLETED">Survey Completed</option>
-                <option value="REJECTED_INITIAL">Rejected Initially</option>
+                {WORKFLOW_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
 
               <select
@@ -353,17 +287,17 @@ export function DashboardClient({
                   setFinalDecision(e.target.value);
                   setPage(1);
                 }}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className={CONTROL_CLASS}
                 aria-label="Filter final decision"
               >
-                <option value="ALL">All Final Decisions</option>
-                <option value="PENDING">Pending</option>
-                <option value="ELIGIBLE">Eligible for Aid</option>
-                <option value="NOT_ELIGIBLE">Not Eligible</option>
+                {FINAL_DECISION_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
-            {/* Data Table */}
             <div className="overflow-x-auto rounded-lg border border-slate-200">
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -505,7 +439,6 @@ export function DashboardClient({
               </table>
             </div>
 
-            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
               <span>
                 Showing page <strong>{pagination.page}</strong> of{" "}
@@ -518,7 +451,7 @@ export function DashboardClient({
                   type="button"
                   disabled={pagination.page <= 1 || loading}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
+                  className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-default disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -528,7 +461,7 @@ export function DashboardClient({
                   onClick={() =>
                     setPage((p) => Math.min(pagination.totalPages, p + 1))
                   }
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
+                  className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-default disabled:opacity-40"
                 >
                   Next
                 </button>

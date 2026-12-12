@@ -30,7 +30,7 @@ const DISTRICTS = [
   "Kec. Cibeunying", "Kec. Buahbatu", "Kec. Regol", "Kec. Lengkong",
 ];
 
-export interface DummyApplicantDraft {
+interface DummyApplicantDraft {
   studentId: string;
   fullName: string;
   grade: string;

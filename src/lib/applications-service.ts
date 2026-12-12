@@ -4,7 +4,7 @@ import { applications, type NewApplicationRow } from "@/db/schema";
 import type { ScoringResult } from "./scoring";
 import type { ApplicationInput } from "./validation";
 
-export interface ApplicationListParams {
+interface ApplicationListParams {
   page?: number;
   pageSize?: number;
   q?: string;
@@ -62,7 +62,7 @@ export function buildNewApplicationRecord(
   };
 }
 
-export function buildApplicationFilters(
+function buildApplicationFilters(
   params: ApplicationListParams
 ): SQL | undefined {
   const conditions: SQL[] = [];

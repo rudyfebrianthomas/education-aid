@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "./constants";
 
-export const housingStatusEnum = z.enum([
+const housingStatusEnum = z.enum([
   "uninhabitable",
   "staying_with_family",
   "rented",
   "owned",
 ]);
 
-export const familyConditionEnum = z.enum([
+const familyConditionEnum = z.enum([
   "orphan_both",
   "orphan_father",
   "orphan_mother",
@@ -92,8 +92,6 @@ export const assessorReviewSchema = z
     }
   );
 
-export type AssessorReviewInput = z.infer<typeof assessorReviewSchema>;
-
 export const surveyResultSchema = z.object({
   surveyor: z.enum(SURVEYOR_OPTIONS, {
     message: "Please select a registered survey officer",
@@ -110,10 +108,6 @@ export const surveyResultSchema = z.object({
     .max(600),
 });
 
-export type SurveyResultInput = z.infer<typeof surveyResultSchema>;
-
 export const finalDecisionSchema = z.object({
   finalDecision: z.enum(["ELIGIBLE", "NOT_ELIGIBLE"]),
 });
-
-export type FinalDecisionInput = z.infer<typeof finalDecisionSchema>;

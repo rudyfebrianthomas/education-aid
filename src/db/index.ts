@@ -28,7 +28,7 @@ function getClient(): Client {
   return globalForDb.libsqlClient;
 }
 
-export const client = getClient();
+const client = getClient();
 export const db = drizzle(client, { schema });
 
 async function initTables(): Promise<void> {

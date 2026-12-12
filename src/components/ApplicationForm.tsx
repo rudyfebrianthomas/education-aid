@@ -166,7 +166,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               placeholder="0081234567"
               maxLength={10}
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             />
             {fieldErrors.studentId && (
               <p className="mt-1 text-xs text-rose-600">
@@ -185,7 +185,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Full name as on report card"
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             />
             {fieldErrors.fullName && (
               <p className="mt-1 text-xs text-rose-600">
@@ -218,7 +218,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               aria-controls="grade-options-listbox"
               aria-expanded={gradeMenuOpen && filteredGrades.length > 0}
               aria-autocomplete="list"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             />
             {gradeMenuOpen && filteredGrades.length > 0 && (
               <ul
@@ -264,7 +264,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="081234567890"
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             />
             {fieldErrors.phoneNumber && (
               <p className="mt-1 text-xs text-rose-600">
@@ -283,7 +283,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Street, House/Unit No., District"
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             />
             {fieldErrors.address && (
               <p className="mt-1 text-xs text-rose-600">
@@ -314,7 +314,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
                 }}
                 placeholder="0"
                 required
-                className="w-full rounded-lg border border-slate-300 py-2 pl-11 pr-3 font-mono text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 py-2 pl-11 pr-3 font-mono text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
             {fieldErrors.parentIncome && (
@@ -335,7 +335,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               value={dependentsCount}
               onChange={(e) => setDependentsCount(e.target.value)}
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             />
             {fieldErrors.dependentsCount && (
               <p className="mt-1 text-xs text-rose-600">
@@ -353,7 +353,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               onChange={(e) =>
                 setHousingStatus(e.target.value as HousingStatus)
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             >
               {HOUSING_STATUS.map((item) => (
                 <option key={item.value} value={item.value}>
@@ -372,7 +372,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               onChange={(e) =>
                 setFamilyCondition(e.target.value as FamilyCondition)
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
             >
               {FAMILY_CONDITION.map((item) => (
                 <option key={item.value} value={item.value}>

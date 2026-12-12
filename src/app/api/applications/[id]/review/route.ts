@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { db, ensureDbReady } from "@/db";
+import { db } from "@/db";
 import { applications } from "@/db/schema";
+import {
+  findApplicationOr404,
+  parseApplicationId,
+  validationErrorResponse,
+} from "@/lib/api-helpers";
 import { calculateInitialScore } from "@/lib/scoring";
 import { assessorReviewSchema } from "@/lib/validation";
 
@@ -10,41 +15,22 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await ensureDbReady();
     const { id } = await context.params;
-    const numericId = Number(id);
-
-    if (!Number.isInteger(numericId) || numericId <= 0) {
-      return NextResponse.json(
-        { error: "Invalid application ID." },
-        { status: 400 }
-      );
-    }
+    const idResult = parseApplicationId(id);
+    if (!idResult.ok) return idResult.response;
 
     const body = await request.json();
     const parsed = assessorReviewSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        {
-          error: "Invalid assessor review data.",
-          issues: parsed.error.flatten().fieldErrors,
-        },
-        { status: 400 }
+      return validationErrorResponse(
+        "Invalid assessor review data.",
+        parsed.error
       );
     }
 
-    const [existing] = await db
-      .select()
-      .from(applications)
-      .where(eq(applications.id, numericId))
-      .limit(1);
-
-    if (!existing) {
-      return NextResponse.json(
-        { error: "Student application not found." },
-        { status: 404 }
-      );
-    }
+    const existingResult = await findApplicationOr404(idResult.id);
+    if (!existingResult.ok) return existingResult.response;
+    const existing = existingResult.application;
 
     const input = parsed.data;
     const now = new Date().toISOString();
@@ -95,7 +81,7 @@ export async function PATCH(
         finalDecision: nextFinalDecision,
         updatedAt: now,
       })
-      .where(eq(applications.id, numericId))
+      .where(eq(applications.id, idResult.id))
       .returning();
 
     return NextResponse.json({ application: updated });

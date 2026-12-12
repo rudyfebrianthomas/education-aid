@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { applications } from "@/db/schema";
+import { validationErrorResponse } from "@/lib/api-helpers";
 import {
   buildNewApplicationRecord,
   getDashboardStats,
@@ -57,13 +58,7 @@ export async function POST(request: NextRequest) {
     const parsed = applicationInputSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json(
-        {
-          error: "Invalid application data.",
-          issues: parsed.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
+      return validationErrorResponse("Invalid application data.", parsed.error);
     }
 
     const input = parsed.data;

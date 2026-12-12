@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseApplicationId } from "@/lib/api-helpers";
 import { getApplicationDetail } from "@/lib/applications-service";
 
 export async function GET(
@@ -7,16 +8,10 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
-    const numericId = Number(id);
+    const idResult = parseApplicationId(id);
+    if (!idResult.ok) return idResult.response;
 
-    if (!Number.isInteger(numericId) || numericId <= 0) {
-      return NextResponse.json(
-        { error: "Invalid application ID." },
-        { status: 400 }
-      );
-    }
-
-    const detail = await getApplicationDetail(numericId);
+    const detail = await getApplicationDetail(idResult.id);
     if (!detail) {
       return NextResponse.json(
         { error: "Application not found." },
