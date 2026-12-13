@@ -1,24 +1,15 @@
 "use client";
 
-import { CheckCircle2, FileText, Shuffle } from "lucide-react";
+import { CheckCircle2, Shuffle } from "lucide-react";
+import { FAMILY_CONDITION, HOUSING_STATUS } from "@/constants/application";
+import { FORM_INPUT_CLASS } from "@/constants/ui";
 import { useApplicationForm } from "@/hooks/useApplicationForm";
-import {
-  FAMILY_CONDITION,
-  HOUSING_STATUS,
-  type FamilyCondition,
-  type HousingStatus,
-} from "@/lib/constants";
-import { FORM_INPUT_CLASS } from "../ui/styles";
+import type { FamilyCondition, HousingStatus } from "@/types/application";
+import type { ApplicationFormProps } from "@/types/components";
+import { AlertBanner } from "../ui/AlertBanner";
+import { FormField } from "../ui/FormField";
+import { DocumentCheckSection } from "./DocumentCheckSection";
 import { GradeCombobox } from "./GradeCombobox";
-
-interface ApplicationFormProps {
-  onSuccess: () => void;
-}
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-  return <p className="mt-1 text-xs text-rose-600">{message}</p>;
-}
 
 export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
   const form = useApplicationForm(onSuccess);
@@ -48,23 +39,23 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
       </div>
 
       {form.errorMsg && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <AlertBanner variant="error" className="text-sm">
           {form.errorMsg}
-        </div>
+        </AlertBanner>
       )}
 
       {form.createdBanner && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <AlertBanner variant="success" className="flex items-center gap-2 text-sm">
           <CheckCircle2 className="size-4 shrink-0" />
           <span>{form.createdBanner}</span>
-        </div>
+        </AlertBanner>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Student ID / NISN (10 Digits) *
-          </label>
+        <FormField
+          label="Student ID / NISN (10 Digits) *"
+          error={form.fieldErrors.studentId?.[0]}
+        >
           <input
             type="text"
             value={form.studentId}
@@ -74,13 +65,12 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             required
             className={`${FORM_INPUT_CLASS} font-mono`}
           />
-          <FieldError message={form.fieldErrors.studentId?.[0]} />
-        </div>
+        </FormField>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Student Full Name *
-          </label>
+        <FormField
+          label="Student Full Name *"
+          error={form.fieldErrors.fullName?.[0]}
+        >
           <input
             type="text"
             value={form.fullName}
@@ -89,8 +79,7 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             required
             className={FORM_INPUT_CLASS}
           />
-          <FieldError message={form.fieldErrors.fullName?.[0]} />
-        </div>
+        </FormField>
 
         <GradeCombobox
           value={form.grade}
@@ -98,10 +87,10 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
           error={form.fieldErrors.grade?.[0]}
         />
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Parent / Student Phone Number *
-          </label>
+        <FormField
+          label="Parent / Student Phone Number *"
+          error={form.fieldErrors.phoneNumber?.[0]}
+        >
           <input
             type="text"
             value={form.phoneNumber}
@@ -110,13 +99,13 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             required
             className={`${FORM_INPUT_CLASS} font-mono`}
           />
-          <FieldError message={form.fieldErrors.phoneNumber?.[0]} />
-        </div>
+        </FormField>
 
-        <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Residential Address *
-          </label>
+        <FormField
+          label="Residential Address *"
+          error={form.fieldErrors.address?.[0]}
+          className="sm:col-span-2"
+        >
           <input
             type="text"
             value={form.address}
@@ -125,13 +114,12 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             required
             className={FORM_INPUT_CLASS}
           />
-          <FieldError message={form.fieldErrors.address?.[0]} />
-        </div>
+        </FormField>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Monthly Parent Income (IDR) *
-          </label>
+        <FormField
+          label="Monthly Parent Income (IDR) *"
+          error={form.fieldErrors.parentIncome?.[0]}
+        >
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs font-medium text-slate-400">
               IDR
@@ -155,13 +143,12 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               className={`${FORM_INPUT_CLASS} pl-11 font-mono`}
             />
           </div>
-          <FieldError message={form.fieldErrors.parentIncome?.[0]} />
-        </div>
+        </FormField>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Family Dependents (People) *
-          </label>
+        <FormField
+          label="Family Dependents (People) *"
+          error={form.fieldErrors.dependentsCount?.[0]}
+        >
           <input
             type="number"
             min={1}
@@ -171,13 +158,9 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
             required
             className={`${FORM_INPUT_CLASS} font-mono`}
           />
-          <FieldError message={form.fieldErrors.dependentsCount?.[0]} />
-        </div>
+        </FormField>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Housing Status *
-          </label>
+        <FormField label="Housing Status *">
           <select
             value={form.housingStatus}
             onChange={(e) =>
@@ -191,12 +174,9 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               </option>
             ))}
           </select>
-        </div>
+        </FormField>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Family Condition *
-          </label>
+        <FormField label="Family Condition *">
           <select
             value={form.familyCondition}
             onChange={(e) =>
@@ -210,60 +190,18 @@ export function ApplicationForm({ onSuccess }: ApplicationFormProps) {
               </option>
             ))}
           </select>
-        </div>
+        </FormField>
       </div>
 
-      <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <div className="flex flex-wrap items-center gap-6">
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-            <input
-              type="checkbox"
-              checked={form.hasHardshipLetter}
-              onChange={(e) => {
-                form.setHasHardshipLetter(e.target.checked);
-                form.setHasSimulatedSktmFile(e.target.checked);
-              }}
-              className="size-4 rounded-sm border-slate-300 text-blue-600"
-            />
-            Has Financial Hardship Certificate (SKTM)
-          </label>
-
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-            <input
-              type="checkbox"
-              checked={form.hasAidCard}
-              onChange={(e) => form.setHasAidCard(e.target.checked)}
-              className="size-4 rounded-sm border-slate-300 text-blue-600"
-            />
-            Has Government Aid Card (KIP / PKH)
-          </label>
-        </div>
-
-        {form.hasHardshipLetter && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-              <input
-                type="checkbox"
-                checked={form.hasSimulatedSktmFile}
-                onChange={(e) => form.setHasSimulatedSktmFile(e.target.checked)}
-                className="size-4 rounded-sm border-slate-300 text-blue-600"
-              />
-              SKTM Document Attached (Simulated)
-            </label>
-
-            {form.simulatedFileName ? (
-              <div className="flex items-center gap-1.5 text-xs text-emerald-700">
-                <FileText className="size-3.5" />
-                <span className="font-mono">{form.simulatedFileName}</span>
-              </div>
-            ) : (
-              <span className="text-xs text-amber-700">
-                No document attached (will be flagged as anomaly)
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      <DocumentCheckSection
+        hasHardshipLetter={form.hasHardshipLetter}
+        onHasHardshipLetterChange={form.setHasHardshipLetter}
+        hasSimulatedSktmFile={form.hasSimulatedSktmFile}
+        onHasSimulatedSktmFileChange={form.setHasSimulatedSktmFile}
+        hasAidCard={form.hasAidCard}
+        onHasAidCardChange={form.setHasAidCard}
+        simulatedFileName={form.simulatedFileName}
+      />
 
       <div className="flex justify-end">
         <button

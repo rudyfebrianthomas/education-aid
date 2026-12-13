@@ -1,14 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { GRADE_OPTIONS } from "@/lib/constants";
-import { FORM_INPUT_CLASS } from "../ui/styles";
-
-interface GradeComboboxProps {
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-}
+import { GRADE_OPTIONS } from "@/constants/application";
+import { FORM_INPUT_CLASS } from "@/constants/ui";
+import type { GradeComboboxProps } from "@/types/components";
+import { FieldError } from "../ui/FieldError";
 
 export function GradeCombobox({ value, onChange, error }: GradeComboboxProps) {
   const [open, setOpen] = useState(false);
@@ -71,7 +67,7 @@ export function GradeCombobox({ value, onChange, error }: GradeComboboxProps) {
           ))}
         </ul>
       )}
-      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      <FieldError message={error} />
     </div>
   );
 }

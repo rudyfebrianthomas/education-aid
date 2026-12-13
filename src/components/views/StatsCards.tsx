@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, ClipboardList, Home, Users } from "lucide-react";
-import type { DashboardStats } from "@/lib/applications-service";
+import type { DashboardStats } from "@/types/application";
 
 export function StatsCards({ stats }: { stats: DashboardStats }) {
   return (

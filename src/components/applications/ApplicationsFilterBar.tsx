@@ -6,25 +6,10 @@ import {
   RECOMMENDATION_FILTER_OPTIONS,
   SORT_OPTIONS,
   WORKFLOW_FILTER_OPTIONS,
-  type SortColumn,
-} from "@/lib/constants";
-import { FILTER_CONTROL_CLASS } from "../ui/styles";
-
-interface ApplicationsFilterBarProps {
-  searchInput: string;
-  onSearchChange: (value: string) => void;
-  anomalyOnly: boolean;
-  onAnomalyChange: (checked: boolean) => void;
-  sortBy: SortColumn;
-  sortDir: "asc" | "desc";
-  onSortChange: (col: SortColumn, dir: "asc" | "desc") => void;
-  recommendation: string;
-  onRecommendationChange: (value: string) => void;
-  workflowStatus: string;
-  onWorkflowStatusChange: (value: string) => void;
-  finalDecision: string;
-  onFinalDecisionChange: (value: string) => void;
-}
+} from "@/constants/application";
+import { FILTER_CONTROL_CLASS } from "@/constants/ui";
+import type { SortColumn, SortDirection } from "@/types/application";
+import type { ApplicationsFilterBarProps } from "@/types/components";
 
 export function ApplicationsFilterBar({
   searchInput,
@@ -75,7 +60,7 @@ export function ApplicationsFilterBar({
         value={`${sortBy}:${sortDir}`}
         onChange={(e) => {
           const [col, dir] = e.target.value.split(":");
-          onSortChange(col as SortColumn, dir as "asc" | "desc");
+          onSortChange(col as SortColumn, dir as SortDirection);
         }}
         className={FILTER_CONTROL_CLASS}
         aria-label="Sort applications"

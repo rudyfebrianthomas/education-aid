@@ -2,7 +2,9 @@
 
 import { X } from "lucide-react";
 import { useApplicationDetail } from "@/hooks/useApplicationDetail";
-import type { ScoreBreakdown } from "@/lib/scoring";
+import { parseScoreBreakdown, parseWarnings } from "@/lib/format";
+import type { ApplicationDrawerProps } from "@/types/components";
+import { AlertBanner } from "../ui/AlertBanner";
 import {
   FinalDecisionBadge,
   RecommendationBadge,
@@ -11,12 +13,6 @@ import {
 import { ApplicantSummaryCard } from "./ApplicantSummaryCard";
 import { DrawerSteps } from "./DrawerSteps";
 import { ScoreBreakdownCard } from "./ScoreBreakdownCard";
-
-interface ApplicationDrawerProps {
-  applicationId: number | null;
-  onClose: () => void;
-  onUpdated: () => void;
-}
 
 export function ApplicationDrawer({
   applicationId,
@@ -28,12 +24,8 @@ export function ApplicationDrawer({
   if (applicationId === null) return null;
 
   const { item, loading, errorMsg } = detail;
-  const breakdown: ScoreBreakdown | null = item
-    ? (JSON.parse(item.scoreBreakdownJson) as ScoreBreakdown)
-    : null;
-  const warnings: string[] = item
-    ? (JSON.parse(item.warningsJson) as string[])
-    : [];
+  const breakdown = item ? parseScoreBreakdown(item.scoreBreakdownJson) : null;
+  const warnings = item ? parseWarnings(item.warningsJson) : [];
 
   return (
     <div
@@ -46,7 +38,7 @@ export function ApplicationDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Application review"
-        className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+        className="flex size-full max-w-2xl flex-col bg-white shadow-2xl"
       >
         <div className="border-b border-slate-200 px-6 py-4">
           <div className="flex items-start justify-between gap-3">
@@ -101,9 +93,9 @@ export function ApplicationDrawer({
           )}
 
           {errorMsg && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+            <AlertBanner variant="error" className="text-xs">
               {errorMsg}
-            </div>
+            </AlertBanner>
           )}
 
           {item && breakdown && (

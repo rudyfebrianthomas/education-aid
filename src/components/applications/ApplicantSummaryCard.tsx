@@ -1,17 +1,13 @@
 "use client";
 
 import { AlertTriangle, FileText } from "lucide-react";
-import type { ApplicationRow } from "@/db/schema";
 import {
   formatCurrency,
   labelFamilyCondition,
   labelHousingStatus,
 } from "@/lib/format";
-
-interface ApplicantSummaryCardProps {
-  item: ApplicationRow;
-  warnings: string[];
-}
+import type { ApplicantSummaryCardProps } from "@/types/components";
+import { AlertBanner } from "../ui/AlertBanner";
 
 export function ApplicantSummaryCard({
   item,
@@ -90,7 +86,7 @@ export function ApplicantSummaryCard({
       </section>
 
       {warnings.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
+        <AlertBanner variant="warning" className="rounded-xl text-xs">
           <div className="flex items-center gap-1.5 font-semibold">
             <AlertTriangle className="size-3.5 shrink-0" />
             <span>Validation Warnings</span>
@@ -100,7 +96,7 @@ export function ApplicantSummaryCard({
               <li key={i}>{w}</li>
             ))}
           </ul>
-        </div>
+        </AlertBanner>
       )}
     </>
   );

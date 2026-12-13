@@ -1,23 +1,16 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, ChevronRight } from "lucide-react";
-import type { ApplicationRow } from "@/db/schema";
-import type { PaginationMeta } from "@/hooks/useApplications";
+import { ChevronRight } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
+import type { ApplicationsTableProps } from "@/types/components";
 import {
   FinalDecisionBadge,
   RecommendationBadge,
   ScoreBar,
   WorkflowStatusBadge,
 } from "../ui/StatusBadges";
-
-interface ApplicationsTableProps {
-  items: ApplicationRow[];
-  pagination: PaginationMeta;
-  loading: boolean;
-  onPageChange: (nextPage: number) => void;
-  onSelect: (id: number) => void;
-}
+import { ApplicationDocumentBadges } from "./ApplicationDocumentBadges";
+import { PaginationControls } from "./PaginationControls";
 
 export function ApplicationsTable({
   items,
@@ -85,41 +78,7 @@ export function ApplicationsTable({
                   </td>
 
                   <td className="whitespace-nowrap px-3 py-3">
-                    <div className="flex items-center gap-1.5">
-                      {row.hasHardshipLetter ? (
-                        row.documentAnomaly ? (
-                          <span
-                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20"
-                            title="Declared SKTM but no supporting file attached"
-                          >
-                            <AlertTriangle className="size-3 shrink-0" />
-                            SKTM Missing
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center whitespace-nowrap rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-                            SKTM Attached
-                          </span>
-                        )
-                      ) : (
-                        <span className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500 ring-1 ring-inset ring-slate-500/15">
-                          No SKTM
-                        </span>
-                      )}
-                      {row.hasAidCard && (
-                        <span className="inline-flex items-center whitespace-nowrap rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
-                          KIP
-                        </span>
-                      )}
-                      {row.documentsVerified && (
-                        <span
-                          title="Documents verified by operator"
-                          aria-label="Documents verified by operator"
-                          className="inline-flex items-center text-emerald-600"
-                        >
-                          <CheckCircle2 className="size-3.5 shrink-0" />
-                        </span>
-                      )}
-                    </div>
+                    <ApplicationDocumentBadges row={row} />
                   </td>
 
                   <td className="whitespace-nowrap px-3 py-3">
@@ -163,33 +122,11 @@ export function ApplicationsTable({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-        <span>
-          Showing page <strong>{pagination.page}</strong> of{" "}
-          <strong>{pagination.totalPages}</strong> (total{" "}
-          <strong>{pagination.total.toLocaleString("en-US")}</strong> students)
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={pagination.page <= 1 || loading}
-            onClick={() => onPageChange(Math.max(1, pagination.page - 1))}
-            className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-default disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            disabled={pagination.page >= pagination.totalPages || loading}
-            onClick={() =>
-              onPageChange(Math.min(pagination.totalPages, pagination.page + 1))
-            }
-            className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-default disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      </div>
+      <PaginationControls
+        pagination={pagination}
+        loading={loading}
+        onPageChange={onPageChange}
+      />
     </>
   );
 }

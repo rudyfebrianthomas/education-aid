@@ -1,12 +1,7 @@
 "use client";
 
-import { SCORING_CRITERIA_META } from "@/lib/constants";
-import type { ScoreBreakdown } from "@/lib/scoring";
-
-interface ScoreBreakdownCardProps {
-  totalScore: number;
-  breakdown: ScoreBreakdown;
-}
+import { SCORING_CRITERIA_META } from "@/constants/scoring";
+import type { ScoreBreakdownCardProps } from "@/types/components";
 
 export function ScoreBreakdownCard({
   totalScore,
