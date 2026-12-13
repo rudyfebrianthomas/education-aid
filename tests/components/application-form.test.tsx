@@ -24,8 +24,10 @@ describe("ApplicationForm", () => {
 
     const sktmAttachedCheckbox = screen.getByRole("checkbox", {
       name: /SKTM Document Attached/i,
-    });
-    fireEvent.click(sktmAttachedCheckbox);
+    }) as HTMLInputElement;
+    if (sktmAttachedCheckbox.checked) {
+      fireEvent.click(sktmAttachedCheckbox);
+    }
 
     expect(
       screen.getByText(/No document attached \(will be flagged as anomaly\)/i)

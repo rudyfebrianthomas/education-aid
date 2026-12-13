@@ -163,4 +163,96 @@ describe("DashboardView and ApplicationDrawer", () => {
       );
     });
   });
+
+  it("completes survey and final decision steps in drawer and closes drawer", async () => {
+    const surveyedRow: ApplicationRow = {
+      ...SAMPLE_ROW,
+      documentsVerified: true,
+      workflowStatus: "SURVEY_COMPLETED",
+      reviewedBy: "Drs. Hendra Wijaya, M.Pd",
+      reviewedAt: "2026-12-12T09:00:00.000Z",
+      surveyor: "Ahmad Fauzi, S.Pd",
+      surveyScore: 2,
+      surveyNotes: "Family income appears higher than declared.",
+      surveyedAt: "2026-12-12T10:00:00.000Z",
+      warningsJson: JSON.stringify([
+        "SKTM flagged as unverified during initial intake.",
+      ]),
+    };
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === "/api/applications/1" && (!init || init.method === "GET")) {
+          return new Response(JSON.stringify({ item: surveyedRow }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (url === "/api/applications/1/survey" && init?.method === "PATCH") {
+          return new Response(JSON.stringify({ application: surveyedRow }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (
+          url === "/api/applications/1/decision" &&
+          init?.method === "PATCH"
+        ) {
+          return new Response(
+            JSON.stringify({
+              application: { ...surveyedRow, finalDecision: "NOT_ELIGIBLE" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            items: [surveyedRow],
+            pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+            stats: SAMPLE_STATS,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      });
+
+    render(
+      <DashboardView
+        initialItems={[surveyedRow]}
+        initialPagination={{ page: 1, pageSize: 20, total: 1, totalPages: 1 }}
+        initialStats={SAMPLE_STATS}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Review Aisyah Pratama" }));
+
+    expect(
+      await screen.findByText("Validation Warnings")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Survey score is 2 or below\. Recommended: Not Eligible\./i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Home Survey" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/applications/1/survey",
+        expect.objectContaining({ method: "PATCH" })
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Final Decision" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/applications/1/decision",
+        expect.objectContaining({ method: "PATCH" })
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Close details" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Application review" })
+    ).not.toBeInTheDocument();
+  });
 });
