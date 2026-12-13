@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { applications } from "@/db/schema";
-import {
-  findApplicationOr404,
-  parseApplicationId,
-  validationErrorResponse,
-} from "@/lib/api-helpers";
+import { parsePatchApplicationRequest } from "@/lib/api-helpers";
 import { surveyResultSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -14,22 +10,15 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await context.params;
-    const idResult = parseApplicationId(id);
-    if (!idResult.ok) return idResult.response;
+    const reqResult = await parsePatchApplicationRequest(
+      request,
+      context,
+      surveyResultSchema,
+      "Invalid survey result data."
+    );
+    if (!reqResult.ok) return reqResult.response;
 
-    const body = await request.json();
-    const parsed = surveyResultSchema.safeParse(body);
-    if (!parsed.success) {
-      return validationErrorResponse(
-        "Invalid survey result data.",
-        parsed.error
-      );
-    }
-
-    const existingResult = await findApplicationOr404(idResult.id);
-    if (!existingResult.ok) return existingResult.response;
-    const existing = existingResult.application;
+    const { id: appId, data: input, application: existing } = reqResult;
 
     if (
       existing.workflowStatus !== "PROCEED_TO_SURVEY" &&
@@ -44,7 +33,6 @@ export async function PATCH(
       );
     }
 
-    const input = parsed.data;
     const now = new Date().toISOString();
 
     const [updated] = await db
@@ -57,7 +45,7 @@ export async function PATCH(
         surveyedAt: now,
         updatedAt: now,
       })
-      .where(eq(applications.id, idResult.id))
+      .where(eq(applications.id, appId))
       .returning();
 
     return NextResponse.json({ application: updated });

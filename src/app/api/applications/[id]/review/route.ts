@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { applications } from "@/db/schema";
-import {
-  findApplicationOr404,
-  parseApplicationId,
-  validationErrorResponse,
-} from "@/lib/api-helpers";
+import { parsePatchApplicationRequest } from "@/lib/api-helpers";
 import type { FamilyCondition, HousingStatus } from "@/lib/constants";
 import { calculateInitialScore } from "@/lib/scoring";
 import { assessorReviewSchema } from "@/lib/validation";
@@ -16,24 +12,15 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await context.params;
-    const idResult = parseApplicationId(id);
-    if (!idResult.ok) return idResult.response;
+    const reqResult = await parsePatchApplicationRequest(
+      request,
+      context,
+      assessorReviewSchema,
+      "Invalid assessor review data."
+    );
+    if (!reqResult.ok) return reqResult.response;
 
-    const body = await request.json();
-    const parsed = assessorReviewSchema.safeParse(body);
-    if (!parsed.success) {
-      return validationErrorResponse(
-        "Invalid assessor review data.",
-        parsed.error
-      );
-    }
-
-    const existingResult = await findApplicationOr404(idResult.id);
-    if (!existingResult.ok) return existingResult.response;
-    const existing = existingResult.application;
-
-    const input = parsed.data;
+    const { id: appId, data: input, application: existing } = reqResult;
     const now = new Date().toISOString();
 
     const nextWorkflowStatus =
@@ -74,7 +61,7 @@ export async function PATCH(
         finalDecision: nextFinalDecision,
         updatedAt: now,
       })
-      .where(eq(applications.id, idResult.id))
+      .where(eq(applications.id, appId))
       .returning();
 
     return NextResponse.json({ application: updated });

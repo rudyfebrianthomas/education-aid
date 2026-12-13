@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import type { z } from "zod";
 import type { ApplicationRow } from "@/db/schema";
 import { getApplicationDetail } from "./applications-service";
@@ -52,4 +52,38 @@ export async function findApplicationOr404(
     };
   }
   return { ok: true, application: detail.item };
+}
+
+/** Parse `[id]` param, validate JSON body against schema, and load the target application row. */
+export async function parsePatchApplicationRequest<TSchema extends z.ZodType>(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+  schema: TSchema,
+  invalidMessage: string
+): Promise<
+  | { ok: true; id: number; data: z.infer<TSchema>; application: ApplicationRow }
+  | { ok: false; response: NextResponse }
+> {
+  const { id } = await context.params;
+  const idResult = parseApplicationId(id);
+  if (!idResult.ok) return idResult;
+
+  const body = await request.json();
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      response: validationErrorResponse(invalidMessage, parsed.error),
+    };
+  }
+
+  const existingResult = await findApplicationOr404(idResult.id);
+  if (!existingResult.ok) return existingResult;
+
+  return {
+    ok: true,
+    id: idResult.id,
+    data: parsed.data,
+    application: existingResult.application,
+  };
 }

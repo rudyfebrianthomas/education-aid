@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseApplicationId } from "@/lib/api-helpers";
-import { getApplicationDetail } from "@/lib/applications-service";
+import { findApplicationOr404, parseApplicationId } from "@/lib/api-helpers";
 
 export async function GET(
   _request: NextRequest,
@@ -11,15 +10,10 @@ export async function GET(
     const idResult = parseApplicationId(id);
     if (!idResult.ok) return idResult.response;
 
-    const detail = await getApplicationDetail(idResult.id);
-    if (!detail) {
-      return NextResponse.json(
-        { error: "Application not found." },
-        { status: 404 }
-      );
-    }
+    const existingResult = await findApplicationOr404(idResult.id);
+    if (!existingResult.ok) return existingResult.response;
 
-    return NextResponse.json(detail);
+    return NextResponse.json({ item: existingResult.application });
   } catch (error) {
     console.error("GET /api/applications/[id] error:", error);
     return NextResponse.json(

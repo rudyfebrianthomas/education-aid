@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { applications } from "@/db/schema";
-import {
-  findApplicationOr404,
-  parseApplicationId,
-  validationErrorResponse,
-} from "@/lib/api-helpers";
+import { parsePatchApplicationRequest } from "@/lib/api-helpers";
 import { finalDecisionSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -14,22 +10,15 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await context.params;
-    const idResult = parseApplicationId(id);
-    if (!idResult.ok) return idResult.response;
+    const reqResult = await parsePatchApplicationRequest(
+      request,
+      context,
+      finalDecisionSchema,
+      "Invalid final decision data."
+    );
+    if (!reqResult.ok) return reqResult.response;
 
-    const body = await request.json();
-    const parsed = finalDecisionSchema.safeParse(body);
-    if (!parsed.success) {
-      return validationErrorResponse(
-        "Invalid final decision data.",
-        parsed.error
-      );
-    }
-
-    const existingResult = await findApplicationOr404(idResult.id);
-    if (!existingResult.ok) return existingResult.response;
-    const existing = existingResult.application;
+    const { id: appId, data, application: existing } = reqResult;
 
     if (existing.workflowStatus !== "SURVEY_COMPLETED") {
       return NextResponse.json(
@@ -45,10 +34,10 @@ export async function PATCH(
     const [updated] = await db
       .update(applications)
       .set({
-        finalDecision: parsed.data.finalDecision,
+        finalDecision: data.finalDecision,
         updatedAt: now,
       })
-      .where(eq(applications.id, idResult.id))
+      .where(eq(applications.id, appId))
       .returning();
 
     return NextResponse.json({ application: updated });
