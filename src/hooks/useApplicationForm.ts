@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import type { FamilyCondition, HousingStatus } from "@/lib/constants";
+import { useState, type FormEvent } from "react";
 import { generateDummyApplicantDraft } from "@/lib/dummy-application";
+import type { FamilyCondition, HousingStatus } from "@/types/application";
 
 export function useApplicationForm(onSuccess: () => void) {
   const [studentId, setStudentId] = useState("");
@@ -48,7 +48,7 @@ export function useApplicationForm(onSuccess: () => void) {
     setCreatedBanner(null);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);

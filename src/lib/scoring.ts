@@ -1,37 +1,14 @@
-import {
+import { SCORE_THRESHOLDS } from "@/constants/scoring";
+import type {
   FamilyCondition,
   HousingStatus,
-  SCORE_THRESHOLDS,
   SystemRecommendation,
-} from "./constants";
-
-interface ScoringInput {
-  parentIncome: number;
-  dependentsCount: number;
-  housingStatus: HousingStatus;
-  familyCondition: FamilyCondition;
-  hasHardshipLetter: boolean;
-  hardshipFileName?: string | null;
-  documentsVerified?: boolean;
-  hasAidCard: boolean;
-}
-
-export interface ScoreBreakdown {
-  incomePerCapita: number;
-  hardshipAndAidCard: number;
-  dependents: number;
-  housingStatus: number;
-  familyCondition: number;
-}
-
-export interface ScoringResult {
-  totalScore: number;
-  incomePerCapita: number;
-  breakdown: ScoreBreakdown;
-  documentAnomaly: boolean;
-  warnings: string[];
-  systemRecommendation: SystemRecommendation;
-}
+} from "@/types/application";
+import type {
+  ScoreBreakdown,
+  ScoringInput,
+  ScoringResult,
+} from "@/types/scoring";
 
 function scoreIncomePerCapita(perCapita: number): number {
   if (perCapita <= 400_000) return 40;

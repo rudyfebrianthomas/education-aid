@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { count } from "drizzle-orm";
+import { SEED_APPLICATIONS_COUNT, SEED_CHUNK_SIZE } from "@/constants/dummy-data";
 import * as schema from "./schema";
 import { generateDummyApplications } from "./seed-data";
 
@@ -116,11 +117,10 @@ export async function seedInitialData(forceReset = false): Promise<number> {
     }
   }
 
-  const rows = generateDummyApplications(1050);
-  const chunkSize = 25;
+  const rows = generateDummyApplications(SEED_APPLICATIONS_COUNT);
 
-  for (let i = 0; i < rows.length; i += chunkSize) {
-    const chunk = rows.slice(i, i + chunkSize);
+  for (let i = 0; i < rows.length; i += SEED_CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + SEED_CHUNK_SIZE);
     await db.insert(schema.applications).values(chunk);
   }
 

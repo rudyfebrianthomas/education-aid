@@ -3,7 +3,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useApplications } from "@/hooks/useApplications";
-import type { DashboardStats } from "@/lib/applications-service";
+import type { DashboardStats } from "@/types/application";
 
 const BASE_STATS: DashboardStats = {
   totalApplications: 1,

@@ -3,8 +3,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DashboardView } from "@/components/views/DashboardView";
-import type { ApplicationRow } from "@/db/schema";
-import type { DashboardStats } from "@/lib/applications-service";
+import type { ApplicationRow, DashboardStats } from "@/types/application";
 
 const SAMPLE_ROW: ApplicationRow = {
   id: 1,

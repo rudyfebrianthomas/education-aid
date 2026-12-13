@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "./constants";
+import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/constants/application";
 
 const housingStatusEnum = z.enum([
   "uninhabitable",
@@ -58,8 +58,6 @@ export const applicationInputSchema = z.object({
     .optional(),
   hasAidCard: z.boolean(),
 });
-
-export type ApplicationInput = z.infer<typeof applicationInputSchema>;
 
 export const assessorReviewSchema = z
   .object({

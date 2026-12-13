@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { z } from "zod";
-import type { ApplicationRow } from "@/db/schema";
+import type {
+  FindApplicationResult,
+  ParseIdResult,
+  ParsePatchResult,
+} from "@/types/api";
 import { getApplicationDetail } from "./applications-service";
 
 /** Parse a route `[id]` param into a positive integer or return a 400 response. */
-export function parseApplicationId(
-  rawId: string
-): { ok: true; id: number } | { ok: false; response: NextResponse } {
+export function parseApplicationId(rawId: string): ParseIdResult {
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) {
     return {
@@ -37,9 +39,7 @@ export function validationErrorResponse(
 /** Load an application row by ID or return a 404 response. */
 export async function findApplicationOr404(
   id: number
-): Promise<
-  { ok: true; application: ApplicationRow } | { ok: false; response: NextResponse }
-> {
+): Promise<FindApplicationResult> {
   const detail = await getApplicationDetail(id);
 
   if (!detail) {
@@ -60,10 +60,7 @@ export async function parsePatchApplicationRequest<TSchema extends z.ZodType>(
   context: { params: Promise<{ id: string }> },
   schema: TSchema,
   invalidMessage: string
-): Promise<
-  | { ok: true; id: number; data: z.infer<TSchema>; application: ApplicationRow }
-  | { ok: false; response: NextResponse }
-> {
+): Promise<ParsePatchResult<z.infer<TSchema>>> {
   const { id } = await context.params;
   const idResult = parseApplicationId(id);
   if (!idResult.ok) return idResult;

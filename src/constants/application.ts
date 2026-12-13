@@ -12,63 +12,6 @@ export const FAMILY_CONDITION = [
   { value: "complete", label: "Both Parents Living" },
 ] as const;
 
-export type HousingStatus = (typeof HOUSING_STATUS)[number]["value"];
-export type FamilyCondition = (typeof FAMILY_CONDITION)[number]["value"];
-
-export type SystemRecommendation =
-  | "RECOMMENDED_FOR_SURVEY"
-  | "NEEDS_VERIFICATION"
-  | "NOT_ELIGIBLE";
-
-export type WorkflowStatus =
-  | "INITIAL_ASSESSMENT"
-  | "PROCEED_TO_SURVEY"
-  | "SURVEY_COMPLETED"
-  | "REJECTED_INITIAL";
-
-export type FinalDecision = "PENDING" | "ELIGIBLE" | "NOT_ELIGIBLE";
-
-const SCORING_WEIGHTS = {
-  incomePerCapita: 40,
-  hardshipAndAidCard: 25,
-  dependents: 15,
-  housingStatus: 10,
-  familyCondition: 10,
-} as const;
-
-export const SCORING_CRITERIA_META = [
-  {
-    key: "incomePerCapita",
-    label: "Income per Capita",
-    max: SCORING_WEIGHTS.incomePerCapita,
-  },
-  {
-    key: "hardshipAndAidCard",
-    label: "Hardship Letter & Aid Card",
-    max: SCORING_WEIGHTS.hardshipAndAidCard,
-  },
-  {
-    key: "dependents",
-    label: "Family Dependents",
-    max: SCORING_WEIGHTS.dependents,
-  },
-  {
-    key: "housingStatus",
-    label: "Housing Status",
-    max: SCORING_WEIGHTS.housingStatus,
-  },
-  {
-    key: "familyCondition",
-    label: "Family Condition",
-    max: SCORING_WEIGHTS.familyCondition,
-  },
-] as const;
-
-export const SCORE_THRESHOLDS = {
-  SURVEY_RECOMMENDATION: 70,
-  MANUAL_VERIFICATION: 50,
-} as const;
-
 export const GRADE_OPTIONS = [
   "10-1",
   "10-2",
@@ -99,24 +42,24 @@ export const SURVEYOR_OPTIONS = [
   "Survey Team C (Dedi)",
 ] as const;
 
-export const RECOMMENDATION_LABELS: Record<SystemRecommendation, string> = {
+export const RECOMMENDATION_LABELS = {
   RECOMMENDED_FOR_SURVEY: "Recommended for Survey",
   NEEDS_VERIFICATION: "Needs Manual Verification",
   NOT_ELIGIBLE: "Not Eligible",
-};
+} as const;
 
-export const WORKFLOW_STATUS_LABELS: Record<WorkflowStatus, string> = {
+export const WORKFLOW_STATUS_LABELS = {
   INITIAL_ASSESSMENT: "Initial Assessment",
   PROCEED_TO_SURVEY: "Proceed to Home Survey",
   SURVEY_COMPLETED: "Survey Completed",
   REJECTED_INITIAL: "Rejected at Initial Stage",
-};
+} as const;
 
-export const FINAL_DECISION_LABELS: Record<FinalDecision, string> = {
+export const FINAL_DECISION_LABELS = {
   PENDING: "Pending Decision",
   ELIGIBLE: "Eligible for Aid",
   NOT_ELIGIBLE: "Not Eligible",
-};
+} as const;
 
 export const SORT_OPTIONS = [
   { value: "totalScore:desc", label: "Highest Score" },
@@ -167,11 +110,5 @@ export const FINAL_DECISION_OPTIONS = [
   { value: "NOT_ELIGIBLE", label: "Not Eligible" },
 ] as const;
 
-export type ReviewAction = (typeof REVIEW_ACTION_OPTIONS)[number]["value"];
-export type DecidedFinalDecision =
-  (typeof FINAL_DECISION_OPTIONS)[number]["value"];
-export type SortColumn =
-  | "totalScore"
-  | "createdAt"
-  | "incomePerCapita"
-  | "fullName";
+export const DEFAULT_PAGE_SIZE = 20;
+export const SEARCH_DEBOUNCE_MS = 250;

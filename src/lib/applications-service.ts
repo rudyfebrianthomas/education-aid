@@ -1,33 +1,14 @@
 import { and, asc, count, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
+import { DEFAULT_PAGE_SIZE } from "@/constants/application";
 import { db, ensureDbReady } from "@/db";
-import { applications, type NewApplicationRow } from "@/db/schema";
-import type { SortColumn } from "./constants";
-import type { ScoringResult } from "./scoring";
-import type { ApplicationInput } from "./validation";
-
-interface ApplicationListParams {
-  page?: number;
-  pageSize?: number;
-  q?: string;
-  workflowStatus?: string;
-  recommendation?: string;
-  finalDecision?: string;
-  anomalyOnly?: boolean;
-  sortBy?: SortColumn;
-  sortDir?: "asc" | "desc";
-}
-
-export interface DashboardStats {
-  totalApplications: number;
-  recommendedForSurvey: number;
-  needsVerification: number;
-  notEligibleInitial: number;
-  proceedToSurvey: number;
-  surveyCompleted: number;
-  eligibleFinal: number;
-  documentAnomalies: number;
-  averageScore: number;
-}
+import { applications } from "@/db/schema";
+import type {
+  ApplicationInput,
+  ApplicationListParams,
+  DashboardStats,
+  NewApplicationRow,
+} from "@/types/application";
+import type { ScoringResult } from "@/types/scoring";
 
 export function buildNewApplicationRecord(
   input: ApplicationInput,
@@ -131,7 +112,10 @@ export async function listApplications(params: ApplicationListParams) {
   await ensureDbReady();
 
   const page = Math.max(1, params.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 20));
+  const pageSize = Math.min(
+    100,
+    Math.max(1, params.pageSize ?? DEFAULT_PAGE_SIZE)
+  );
   const whereClause = buildApplicationFilters(params);
 
   const sortColumn = (() => {

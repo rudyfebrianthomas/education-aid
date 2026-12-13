@@ -41,6 +41,3 @@ export const applications = sqliteTable("applications", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
-
-export type ApplicationRow = typeof applications.$inferSelect;
-export type NewApplicationRow = typeof applications.$inferInsert;

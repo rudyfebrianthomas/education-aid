@@ -11,7 +11,7 @@ import {
   ScoreBar,
   WorkflowStatusBadge,
 } from "@/components/ui/StatusBadges";
-import type { ApplicationRow } from "@/db/schema";
+import type { ApplicationRow } from "@/types/application";
 
 const SAMPLE_ROW: ApplicationRow = {
   id: 1,

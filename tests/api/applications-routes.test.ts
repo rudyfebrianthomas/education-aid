@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/lib/constants";
+import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/constants/application";
 import { createTestDb } from "../helpers/test-db";
 
 const testDb = createTestDb();

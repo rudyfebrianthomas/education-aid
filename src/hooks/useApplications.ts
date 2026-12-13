@@ -1,16 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ApplicationRow } from "@/db/schema";
-import type { DashboardStats } from "@/lib/applications-service";
-import type { SortColumn } from "@/lib/constants";
-
-export interface PaginationMeta {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
-}
+import {
+  DEFAULT_PAGE_SIZE,
+  SEARCH_DEBOUNCE_MS,
+} from "@/constants/application";
+import type {
+  ApplicationRow,
+  DashboardStats,
+  PaginationMeta,
+  SortColumn,
+  SortDirection,
+} from "@/types/application";
 
 export function useApplications(
   initialItems: ApplicationRow[],
@@ -30,7 +31,7 @@ export function useApplications(
   const [finalDecision, setFinalDecision] = useState("ALL");
   const [anomalyOnly, setAnomalyOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortColumn>("totalScore");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [page, setPage] = useState(1);
 
   const isFirstRender = useRef(true);
@@ -39,14 +40,14 @@ export function useApplications(
     const timer = setTimeout(() => {
       setDebouncedQuery(searchInput);
       setPage(1);
-    }, 250);
+    }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
   const buildQueryString = useCallback(() => {
     const params = new URLSearchParams({
       page: String(page),
-      pageSize: "20",
+      pageSize: String(DEFAULT_PAGE_SIZE),
       sortBy,
       sortDir,
     });

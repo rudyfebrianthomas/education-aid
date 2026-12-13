@@ -1,49 +1,18 @@
+import { GRADE_OPTIONS } from "@/constants/application";
 import {
-  GRADE_OPTIONS,
-  type FamilyCondition,
-  type HousingStatus,
-} from "./constants";
+  DISTRICTS,
+  FIRST_NAMES,
+  LAST_NAMES,
+  STREETS,
+} from "@/constants/dummy-data";
+import type {
+  DummyApplicantDraft,
+  FamilyCondition,
+  HousingStatus,
+} from "@/types/application";
 
-const FIRST_NAMES = [
-  "Aditya", "Ahmad", "Aisyah", "Andi", "Anisa", "Arief", "Bagus", "Bayu",
-  "Budi", "Citra", "Dedi", "Dewi", "Dian", "Dimas", "Eka", "Fajar",
-  "Farhan", "Fitri", "Galih", "Gita", "Hadi", "Hana", "Hendra", "Ilham",
-  "Indah", "Intan", "Maya", "Muhammad", "Nadia", "Naufal", "Nurul", "Putri",
-  "Rafi", "Rahmat", "Rina", "Rizky", "Sari", "Siti", "Wahyu", "Yusuf",
-];
-
-const LAST_NAMES = [
-  "Pratama", "Saputra", "Wijaya", "Santoso", "Hidayat", "Kusuma", "Nugroho",
-  "Permana", "Ramadhan", "Setiawan", "Siregar", "Susanto", "Utomo", "Wibowo",
-  "Yulianto", "Hakim", "Fauzi", "Maulana", "Firmansyah", "Kurniawan",
-  "Rahmawati", "Lestari", "Puspita", "Anggraini", "Ningsih",
-];
-
-const STREETS = [
-  "Jl. Merdeka", "Jl. Sudirman", "Jl. Ahmad Yani", "Jl. Diponegoro",
-  "Jl. Kartini", "Jl. Pemuda", "Jl. Melati", "Jl. Mawar",
-  "Jl. Kenanga", "Jl. Flamboyan", "Jl. Cempaka", "Jl. Veteran",
-];
-
-const DISTRICTS = [
-  "Kec. Coblong", "Kec. Sukajadi", "Kec. Cicendo", "Kec. Antapani",
-  "Kec. Cibeunying", "Kec. Buahbatu", "Kec. Regol", "Kec. Lengkong",
-];
-
-interface DummyApplicantDraft {
-  studentId: string;
-  fullName: string;
-  grade: string;
-  address: string;
-  phoneNumber: string;
-  parentIncome: number;
-  dependentsCount: number;
-  housingStatus: HousingStatus;
-  familyCondition: FamilyCondition;
-  hasHardshipLetter: boolean;
-  hardshipFileName: string | null;
-  hardshipFileSize: number | null;
-  hasAidCard: boolean;
+function pick<T>(items: readonly T[], rand: () => number): T {
+  return items[Math.floor(rand() * items.length)];
 }
 
 export function generateDummyApplicantDraft(
@@ -51,18 +20,16 @@ export function generateDummyApplicantDraft(
   fixedStudentId?: string,
   fixedGrade?: string
 ): DummyApplicantDraft {
-  const first = FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)];
-  const last = LAST_NAMES[Math.floor(rand() * LAST_NAMES.length)];
-  const middle =
-    rand() > 0.65 ? ` ${FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)]}` : "";
+  const first = pick(FIRST_NAMES, rand);
+  const last = pick(LAST_NAMES, rand);
+  const middle = rand() > 0.65 ? ` ${pick(FIRST_NAMES, rand)}` : "";
   const fullName = `${first}${middle} ${last}`;
   const studentId =
     fixedStudentId ??
     `009${String(Math.floor(1_000_000 + rand() * 8_999_999))}`;
-  const grade =
-    fixedGrade ?? GRADE_OPTIONS[Math.floor(rand() * GRADE_OPTIONS.length)];
-  const street = STREETS[Math.floor(rand() * STREETS.length)];
-  const district = DISTRICTS[Math.floor(rand() * DISTRICTS.length)];
+  const grade = fixedGrade ?? pick(GRADE_OPTIONS, rand);
+  const street = pick(STREETS, rand);
+  const district = pick(DISTRICTS, rand);
   const address = `${street} No. ${Math.floor(rand() * 140) + 1}, RT 0${Math.floor(rand() * 8) + 1}/RW 0${Math.floor(rand() * 6) + 1}, ${district}`;
   const phoneNumber = `08${String(1_200_000_000 + Math.floor(rand() * 8_799_999_999)).slice(0, 10)}`;
 

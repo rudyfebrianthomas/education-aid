@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import {
+  PREVIEW_IMAGE_ALT,
+  PREVIEW_IMAGE_URL,
+  SITE_DESCRIPTION,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/constants/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,40 +19,33 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = "https://education-aid.vercel.app";
-const siteTitle = "EduAid — Student Financial Aid Assessment System";
-const siteDescription =
-  "Automated application intake, document validation, and pre-survey scoring for school financial aid programs.";
-const previewImageUrl = `${siteUrl}/preview.webp`;
-const previewImageAlt = "EduAid Student Financial Aid Assessment Dashboard";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: siteTitle,
-  description: siteDescription,
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
-    url: siteUrl,
+    url: SITE_URL,
     siteName: "EduAid",
-    title: siteTitle,
-    description: siteDescription,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: [
       {
-        url: previewImageUrl,
+        url: PREVIEW_IMAGE_URL,
         width: 1200,
         height: 630,
-        alt: previewImageAlt,
+        alt: PREVIEW_IMAGE_ALT,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: siteTitle,
-    description: siteDescription,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: [
       {
-        url: previewImageUrl,
-        alt: previewImageAlt,
+        url: PREVIEW_IMAGE_URL,
+        alt: PREVIEW_IMAGE_ALT,
       },
     ],
   },

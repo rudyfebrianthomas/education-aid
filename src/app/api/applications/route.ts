@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { DEFAULT_PAGE_SIZE } from "@/constants/application";
 import { db, ensureDbReady } from "@/db";
 import { applications } from "@/db/schema";
 import { validationErrorResponse } from "@/lib/api-helpers";
@@ -8,22 +9,22 @@ import {
   getDashboardStats,
   listApplications,
 } from "@/lib/applications-service";
-import type { SortColumn } from "@/lib/constants";
 import { calculateInitialScore } from "@/lib/scoring";
 import { applicationInputSchema } from "@/lib/validation";
+import type { SortColumn, SortDirection } from "@/types/application";
 
 export async function GET(request: NextRequest) {
   try {
     const sp = request.nextUrl.searchParams;
     const page = Number(sp.get("page") ?? "1");
-    const pageSize = Number(sp.get("pageSize") ?? "20");
+    const pageSize = Number(sp.get("pageSize") ?? String(DEFAULT_PAGE_SIZE));
     const sortBy = (sp.get("sortBy") ?? "totalScore") as SortColumn;
-    const sortDir = (sp.get("sortDir") ?? "desc") as "asc" | "desc";
+    const sortDir = (sp.get("sortDir") ?? "desc") as SortDirection;
 
     const [listResult, stats] = await Promise.all([
       listApplications({
         page: Number.isFinite(page) ? page : 1,
-        pageSize: Number.isFinite(pageSize) ? pageSize : 20,
+        pageSize: Number.isFinite(pageSize) ? pageSize : DEFAULT_PAGE_SIZE,
         q: sp.get("q") ?? undefined,
         workflowStatus: sp.get("workflowStatus") ?? undefined,
         recommendation: sp.get("recommendation") ?? undefined,
