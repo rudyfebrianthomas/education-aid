@@ -1,42 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import type { ApplicationRow } from "@/db/schema";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/constants/application";
 import {
-  ASSESSOR_OPTIONS,
-  SURVEYOR_OPTIONS,
-  type DecidedFinalDecision,
-  type ReviewAction,
-} from "@/lib/constants";
-import { getDefaultFinalDecision, getDefaultReviewAction } from "@/lib/format";
-
-function extractFirstApiError(
-  data: { error?: string; issues?: Record<string, string[] | undefined> },
-  fallback: string
-): string {
-  const firstIssue = Object.values(data.issues ?? {}).flat()[0];
-  return firstIssue ?? data.error ?? fallback;
-}
-
-async function requestApplicationDetail(
-  id: number
-): Promise<
-  { ok: true; item: ApplicationRow } | { ok: false; error: string }
-> {
-  try {
-    const res = await fetch(`/api/applications/${id}`);
-    const data = await res.json();
-    if (!res.ok) {
-      return {
-        ok: false,
-        error: data.error ?? "Failed to load application details.",
-      };
-    }
-    return { ok: true, item: data.item };
-  } catch {
-    return { ok: false, error: "Failed to connect to the server." };
-  }
-}
+  patchApplicationStep,
+  requestApplicationDetail,
+} from "@/lib/api-client";
+import {
+  getDefaultFinalDecision,
+  getDefaultReviewAction,
+  isSystemRecommendationMismatch,
+} from "@/lib/workflow";
+import type {
+  ApplicationRow,
+  DecidedFinalDecision,
+  ReviewAction,
+} from "@/types/application";
 
 export function useApplicationDetail(
   applicationId: number | null,
@@ -65,8 +44,7 @@ export function useApplicationDetail(
   const [savingDecision, setSavingDecision] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
 
-  const applyDetailData = useCallback((data: { item: ApplicationRow }) => {
-    const app = data.item;
+  const applyDetailData = useCallback((app: ApplicationRow) => {
     setItem(app);
     setReviewError(null);
     setSurveyError(null);
@@ -99,7 +77,7 @@ export function useApplicationDetail(
       setErrorMsg(null);
       const result = await requestApplicationDetail(id);
       if (result.ok) {
-        applyDetailData({ item: result.item });
+        applyDetailData(result.item);
       } else {
         setErrorMsg(result.error);
       }
@@ -114,7 +92,7 @@ export function useApplicationDetail(
     requestApplicationDetail(applicationId).then((result) => {
       if (cancelled) return;
       if (result.ok) {
-        applyDetailData({ item: result.item });
+        applyDetailData(result.item);
       } else {
         setErrorMsg(result.error);
       }
@@ -127,14 +105,9 @@ export function useApplicationDetail(
 
   const isSystemMismatch =
     item !== null &&
-    ((item.systemRecommendation === "RECOMMENDED_FOR_SURVEY" &&
-      reviewAction !== "PROCEED_TO_SURVEY") ||
-      (item.systemRecommendation === "NOT_ELIGIBLE" &&
-        reviewAction !== "REJECTED_INITIAL") ||
-      (item.systemRecommendation === "NEEDS_VERIFICATION" &&
-        reviewAction !== "NEEDS_VERIFICATION"));
+    isSystemRecommendationMismatch(item.systemRecommendation, reviewAction);
 
-  async function submitPatch(
+  async function submitStep(
     endpoint: string,
     payload: Record<string, unknown>,
     fallbackError: string,
@@ -146,26 +119,24 @@ export function useApplicationDetail(
     setFieldError(null);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/applications/${item.id}/${endpoint}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFieldError(extractFirstApiError(data, fallbackError));
+      const result = await patchApplicationStep(
+        item.id,
+        endpoint,
+        payload,
+        fallbackError
+      );
+      if (!result.ok) {
+        setFieldError(result.error);
         return;
       }
       await loadDetail(item.id);
       onUpdated();
-    } catch {
-      setFieldError(fallbackError);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleSaveReview(e: React.FormEvent) {
+  async function handleSaveReview(e: FormEvent) {
     e.preventDefault();
     if (reviewAction === "PROCEED_TO_SURVEY" && !documentsVerified) {
       setReviewError(
@@ -179,7 +150,7 @@ export function useApplicationDetail(
       );
       return;
     }
-    await submitPatch(
+    await submitStep(
       "review",
       {
         action: reviewAction,
@@ -194,13 +165,13 @@ export function useApplicationDetail(
     );
   }
 
-  async function handleSaveSurvey(e: React.FormEvent) {
+  async function handleSaveSurvey(e: FormEvent) {
     e.preventDefault();
     if (surveyNotes.trim().length < 5) {
       setSurveyError("Home survey field notes must be at least 5 characters.");
       return;
     }
-    await submitPatch(
+    await submitStep(
       "survey",
       {
         surveyor,
@@ -213,9 +184,9 @@ export function useApplicationDetail(
     );
   }
 
-  async function handleSaveDecision(e: React.FormEvent) {
+  async function handleSaveDecision(e: FormEvent) {
     e.preventDefault();
-    await submitPatch(
+    await submitStep(
       "decision",
       { finalDecision },
       "Failed to save final decision.",

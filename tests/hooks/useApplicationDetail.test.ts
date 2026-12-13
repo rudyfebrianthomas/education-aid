@@ -2,9 +2,9 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ApplicationRow } from "@/db/schema";
+import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/constants/application";
 import { useApplicationDetail } from "@/hooks/useApplicationDetail";
-import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/lib/constants";
+import type { ApplicationRow } from "@/types/application";
 
 const BASE_ITEM: ApplicationRow = {
   id: 7,

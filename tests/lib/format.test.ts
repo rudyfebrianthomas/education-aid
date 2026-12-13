@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   formatCurrency,
-  getDefaultFinalDecision,
-  getDefaultReviewAction,
   labelFamilyCondition,
   labelFinalDecision,
   labelHousingStatus,
   labelRecommendation,
   labelWorkflowStatus,
 } from "@/lib/format";
+import {
+  getDefaultFinalDecision,
+  getDefaultReviewAction,
+} from "@/lib/workflow";
 
 describe("format helpers", () => {
   it("formats IDR currency values", () => {

@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/lib/constants";
+import { ASSESSOR_OPTIONS, SURVEYOR_OPTIONS } from "@/constants/application";
 import { generateDummyApplicantDraft } from "@/lib/dummy-application";
-import { getDefaultFinalDecision, getDefaultReviewAction } from "@/lib/format";
 import {
   applicationInputSchema,
   assessorReviewSchema,
   finalDecisionSchema,
   surveyResultSchema,
 } from "@/lib/validation";
+import {
+  getDefaultFinalDecision,
+  getDefaultReviewAction,
+} from "@/lib/workflow";
 
 describe("Schema validation", () => {
   it("rejects student IDs that are not 10 digits", () => {

@@ -3,9 +3,10 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { applications } from "@/db/schema";
 import { parsePatchApplicationRequest } from "@/lib/api-helpers";
-import type { FamilyCondition, HousingStatus } from "@/lib/constants";
 import { calculateInitialScore } from "@/lib/scoring";
 import { assessorReviewSchema } from "@/lib/validation";
+import { resolveReviewTransition } from "@/lib/workflow";
+import type { FamilyCondition, HousingStatus } from "@/types/application";
 
 export async function PATCH(
   request: NextRequest,
@@ -22,16 +23,8 @@ export async function PATCH(
 
     const { id: appId, data: input, application: existing } = reqResult;
     const now = new Date().toISOString();
-
-    const nextWorkflowStatus =
-      input.action === "PROCEED_TO_SURVEY"
-        ? "PROCEED_TO_SURVEY"
-        : input.action === "REJECTED_INITIAL"
-          ? "REJECTED_INITIAL"
-          : "INITIAL_ASSESSMENT";
-
-    const nextFinalDecision =
-      input.action === "REJECTED_INITIAL" ? "NOT_ELIGIBLE" : "PENDING";
+    const { workflowStatus: nextWorkflowStatus, finalDecision: nextFinalDecision } =
+      resolveReviewTransition(input.action);
 
     const updatedScore = calculateInitialScore({
       parentIncome: existing.parentIncome,

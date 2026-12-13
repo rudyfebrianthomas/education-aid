@@ -4,12 +4,13 @@ import {
   HOUSING_STATUS,
   RECOMMENDATION_LABELS,
   WORKFLOW_STATUS_LABELS,
-  type DecidedFinalDecision,
-  type FinalDecision,
-  type ReviewAction,
-  type SystemRecommendation,
-  type WorkflowStatus,
-} from "./constants";
+} from "@/constants/application";
+import type {
+  FinalDecision,
+  SystemRecommendation,
+  WorkflowStatus,
+} from "@/types/application";
+import type { ScoreBreakdown } from "@/types/scoring";
 
 const idrFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -41,36 +42,10 @@ export function labelFinalDecision(value: string): string {
   return FINAL_DECISION_LABELS[value as FinalDecision] ?? value;
 }
 
-export function getDefaultReviewAction(app: {
-  workflowStatus: string;
-  reviewedAt: string | null;
-  systemRecommendation: string;
-}): ReviewAction {
-  if (app.workflowStatus === "REJECTED_INITIAL") return "REJECTED_INITIAL";
-  if (
-    app.workflowStatus === "PROCEED_TO_SURVEY" ||
-    app.workflowStatus === "SURVEY_COMPLETED"
-  ) {
-    return "PROCEED_TO_SURVEY";
-  }
-  if (app.reviewedAt) return "NEEDS_VERIFICATION";
-  if (app.systemRecommendation === "RECOMMENDED_FOR_SURVEY") {
-    return "PROCEED_TO_SURVEY";
-  }
-  if (app.systemRecommendation === "NOT_ELIGIBLE") {
-    return "REJECTED_INITIAL";
-  }
-  return "NEEDS_VERIFICATION";
+export function parseScoreBreakdown(raw: string): ScoreBreakdown {
+  return JSON.parse(raw) as ScoreBreakdown;
 }
 
-export function getDefaultFinalDecision(app: {
-  finalDecision: string;
-  surveyScore: number | null;
-}): DecidedFinalDecision {
-  if (app.finalDecision === "NOT_ELIGIBLE") return "NOT_ELIGIBLE";
-  if (app.finalDecision === "ELIGIBLE") return "ELIGIBLE";
-  if (app.surveyScore !== null && app.surveyScore <= 2) {
-    return "NOT_ELIGIBLE";
-  }
-  return "ELIGIBLE";
+export function parseWarnings(raw: string): string[] {
+  return JSON.parse(raw) as string[];
 }
